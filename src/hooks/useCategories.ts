@@ -27,10 +27,12 @@ export function useCategories(platform: string) {
             try {
                 const res = await getCategories(platform);
                 if (res && res.length > 0) return res;
+                if (derivedFromServices.length > 0) return derivedFromServices;
+                throw new Error('No categories are available yet. The Primora service list may not be synced.');
             } catch (e) {
-                console.warn(`[useCategories] Fetch failed for platform ${platform}, using fallback`);
+                if (derivedFromServices.length > 0) return derivedFromServices;
+                throw e instanceof Error ? e : new Error('Failed to load categories');
             }
-            return derivedFromServices;
         },
         placeholderData: (prev) => prev || (derivedFromServices.length > 0 ? derivedFromServices : undefined),
         staleTime: 0, // Always revalidate in background to fetch latest live DB data

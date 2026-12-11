@@ -470,7 +470,7 @@ export function MorePage() {
                     subtitle="Business Email"
                     onClick={() => {
                         import('../../helpers/telegram').then(m => m.hapticSelection());
-                        window.location.href = 'mailto:Primora97@gmail.com';
+                        handleOpenLink('mailto:Primora97@gmail.com');
                     }}
                 >
                     Primora97@gmail.com
@@ -479,7 +479,7 @@ export function MorePage() {
                     subtitle="Phone Number"
                     onClick={() => {
                         import('../../helpers/telegram').then(m => m.hapticSelection());
-                        window.location.href = 'tel:0901250406';
+                        handleOpenLink('tel:0901250406');
                     }}
                 >
                     0901250406

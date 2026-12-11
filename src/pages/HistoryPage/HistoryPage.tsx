@@ -10,6 +10,8 @@ const STATUS_FILTERS: { id: OrderStatus | 'all'; label: string }[] = [
     { id: 'pending', label: 'Pending' },
     { id: 'processing', label: 'Processing' },
     { id: 'completed', label: 'Completed' },
+    { id: 'partial', label: 'Partial' },
+    { id: 'cancelled', label: 'Cancelled' },
 ];
 
 function normalizeStatus(status: string): OrderStatus {
@@ -112,27 +114,10 @@ export function HistoryPage() {
 
     const handleCancelOrder = useCallback(async (orderId: string | number) => {
         hapticImpact('medium');
-        if (!window.confirm(`Are you sure you want to request cancellation for Order #${orderId}?`)) return;
-
-        try {
-            const initData = window.Telegram?.WebApp?.initData || '';
-            const res = await fetch(`${import.meta.env.VITE_NODE_API_URL || 'https://paxyoback.infinityfreeapp.com'}/cancel-order`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ order_id: orderId, initData }),
-            });
-            const data = await res.json();
-
-            if (data.success) {
-                showToast('success', 'Order cancelled successfully.');
-                refreshOrders();
-            } else {
-                showToast('error', data.error || 'Failed to cancel order via API.');
-            }
-        } catch (e) {
-            showToast('error', 'Network error while cancelling.');
-        }
-    }, [refreshOrders, showToast]);
+        // Primora API has no cancel-order endpoint (that was a Paxyo endpoint).
+        // Do not call another panel's API; direct the user to support instead.
+        showToast('info', `To request cancellation for order #${orderId}, please contact @Primorasupport.`);
+    }, [showToast]);
 
     return (
         <div className="history-page">
@@ -245,7 +230,7 @@ export function HistoryPage() {
                 ) : filtered.length === 0 ? (
                     <div className="empty-state">
                         <div className="empty-state__icon">📦</div>
-                        <div className="empty-state__title">No Orders Found</div>
+                        <div className="empty-state__title">{search.trim() ? `No orders match "${search.trim()}"` : 'No Orders Found'}</div>
                         {(!search.trim() && filter === 'all') && (
                             <Button size="m" style={{ marginTop: '16px', background: 'var(--accent-primary)', color: '#fff' }} onClick={() => setActiveTab('order')}>
                                 Place an Order

@@ -38,7 +38,7 @@ export function PhoneVerification() {
         setIsLoading(true);
         try {
             const initData = await getInitDataString();
-            const res = await fetch(`${import.meta.env.VITE_NODE_API_URL || 'https://paxyoback.infinityfreeapp.com'}/otp/send`, {
+            const res = await fetch(`${(import.meta.env.VITE_NODE_API_URL || 'https://promre-back-neh2.onrender.com/api').replace(/\/+$/, '')}/otp/send`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ initData, phone_number: formattedPhone })
@@ -66,7 +66,7 @@ export function PhoneVerification() {
         setIsLoading(true);
         try {
             const initData = await getInitDataString();
-            const res = await fetch(`${import.meta.env.VITE_NODE_API_URL || 'https://paxyoback.infinityfreeapp.com'}/otp/verify`, {
+            const res = await fetch(`${(import.meta.env.VITE_NODE_API_URL || 'https://promre-back-neh2.onrender.com/api').replace(/\/+$/, '')}/otp/verify`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ initData, phone_number: phoneNumber, otp })
@@ -107,7 +107,8 @@ export function PhoneVerification() {
                     <Button 
                         size="m" 
                         stretched 
-                        onClick={handleSendOTP} 
+                        onClick={handleSendOTP}
+                        disabled={isLoading || phoneNumber.replace(/\D/g, '').length < 9}
                         loading={isLoading}
                         style={{ 
                             marginTop: '10px',
@@ -135,7 +136,8 @@ export function PhoneVerification() {
                         <Button 
                             size="m" 
                             stretched 
-                            onClick={handleVerifyOTP} 
+                            onClick={handleVerifyOTP}
+                            disabled={isLoading || otp.length < 4}
                             loading={isLoading}
                             style={{
                                 background: 'var(--accent-primary, #7c5cfc)',

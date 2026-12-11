@@ -51,11 +51,14 @@ export function useCategoryServices(category?: string, ids?: number[], forceRefr
                 }));
 
                 if (transformed.length > 0) return transformed;
+                if (derivedServices.length > 0) return derivedServices;
+                throw new Error(category === 'Top Services'
+                    ? 'No top services are configured yet.'
+                    : 'No services are available in this category yet. The Primora service list may not be synced.');
             } catch (e) {
-                console.warn(`[useCategoryServices] Live fetch failed for ${category}, using fallback`);
+                if (derivedServices.length > 0) return derivedServices;
+                throw e instanceof Error ? e : new Error('Failed to load services');
             }
-
-            return derivedServices;
         },
         placeholderData: (prev) => prev || (derivedServices.length > 0 ? derivedServices : undefined),
         enabled: !!category || !!(ids && ids.length > 0),

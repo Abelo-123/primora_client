@@ -20,7 +20,7 @@ import './DepositPage.css';
 
 
 const PRESET_AMOUNTS = [10, 100, 1000, 10000];
-const NODE_API_URL = import.meta.env.VITE_NODE_API_URL || 'https://paxyoback.infinityfreeapp.com';
+const NODE_API_URL = (import.meta.env.VITE_NODE_API_URL || 'https://promre-back-neh2.onrender.com/api').replace(/\/+$/, '');
 
 type DepositStep = 'amount' | 'verifying' | 'success' | 'error';
 
@@ -284,8 +284,8 @@ export function DepositPage() {
             showToast('error', 'Action Required: Minimum deposit is 10 ETB');
             return hapticNotification('error');
         }
-        if (val > 50000) {
-            showToast('error', 'Action Required: Maximum deposit is 50,000 ETB');
+        if (val > 100000) {
+            showToast('error', 'Action Required: Maximum deposit is 100,000 ETB');
             return hapticNotification('error');
         }
 
@@ -298,7 +298,7 @@ export function DepositPage() {
         // Only show the native button if we are on the amount entry step
         if (step === 'amount') {
             const val = parseFloat(amount);
-            const isValid = val >= 10;
+            const isValid = val >= 10 && val <= 100000;
 
             configureMainButton({
                 text: isValid ? `DEPOSIT ${val} ETB` : 'ENTER AMOUNT (MIN 10)',
@@ -417,7 +417,7 @@ export function DepositPage() {
                             size="l"
                             stretched
                             onClick={handleDeposit}
-                            disabled={!amount || parseFloat(amount) < 10}
+                            disabled={!amount || parseFloat(amount) < 10 || parseFloat(amount) > 100000}
                             style={{
                                 background: 'var(--tg-theme-button-color)',
                                 color: 'var(--tg-theme-button-text-color)',
@@ -430,6 +430,10 @@ export function DepositPage() {
                         </Button>
                     </div>
 
+                    <div className="deposit-limits" role="note">
+                        Minimum 10 ETB · Maximum 100,000 ETB · Paid securely through Chapa (mobile money, bank and card options are shown at checkout).
+                        {amount && parseFloat(amount) < 10 ? ' Enter at least 10 ETB.' : ''}
+                    </div>
                     <div className="deposit-secured">
                         <span className="deposit-secured__lock">🔒</span>
                         Secured by Chapa

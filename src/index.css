@@ -1687,3 +1687,21 @@ mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; paddin
     transform: scale(0.98);
     opacity: 0.9;
 }
+/* Primora bug-fix pass 2026-12-11: dark design must stay readable in light Telegram themes */
+.primora-empty-state{padding:40px 20px;text-align:center;color:#cbd5e1;font-size:14px;line-height:1.5}
+.primora-retry-btn{margin-top:14px;padding:10px 18px;border:0;border-radius:10px;background:#00f5d4;color:#080d19;font-weight:700;cursor:pointer}
+.modal-search-input{border:1px solid rgba(255,255,255,.28)!important;background:rgba(255,255,255,.08)!important;color:#fff!important}
+.modal-search-input input{color:#fff!important}
+.modal-search-input input::placeholder{color:#94a3b8!important}
+.news-ticker{background:#0e1626!important;border:1px solid rgba(255,255,255,.1)!important}
+.news-ticker__text{color:#e2e8f0!important;animation:primora-ticker 18s linear infinite}
+@keyframes primora-ticker{0%{transform:translateX(20%)}100%{transform:translateX(-100%)}}
+.platform-card__label{color:#cbd5e1!important}
+.platform-card--active .platform-card__label{color:#ffd700!important}
+.top-toast-container{top:calc(env(safe-area-inset-top,0px) + 76px)!important;z-index:10001!important}
+.history-filter-row{padding-left:16px!important;padding-right:16px!important}
+.filter-row{padding:2px 2px 6px!important}
+.deposit-limits{margin:0 16px 12px;color:#cbd5e1;font-size:12px;line-height:1.5;text-align:center}
+.preset-btn{color:#e2e8f0!important;border:1px solid rgba(255,255,255,.22)!important;background:rgba(255,255,255,.06)!important}
+.empty-state__title{color:#e2e8f0!important}
+.loading-overlay{background:#080d19!important}

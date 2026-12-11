@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useDeferredValue } from 'react';
 import { createPortal } from 'react-dom';
-import { List, Section, Input, Placeholder } from '@telegram-apps/telegram-ui';
+import { List, Section, Input } from '@telegram-apps/telegram-ui';
 import type { SocialPlatform } from '../../types';
 import { useCategories } from '../../hooks/useCategories';
 import { useModalLock } from '../../hooks/useModalLock';
@@ -15,7 +15,7 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
     useModalLock(onClose);
     const [search, setSearch] = useState('');
     const deferredSearch = useDeferredValue(search);
-    const { data: rawCategories = [], isLoading: loading } = useCategories(platform);
+    const { data: rawCategories = [], isLoading: loading, isError, error, refetch } = useCategories(platform);
 
     const categories = useMemo(() => {
         if (platform === 'top') return ['Top Services'];
@@ -34,7 +34,8 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
             top: 0, left: 0, right: 0, bottom: 0,
             width: '100vw',
             height: '100dvh',
-            backgroundColor: 'var(--tg-theme-bg-color, #1a1a2e)',
+            backgroundColor: '#0a0f1d',
+            color: '#ffffff',
             zIndex: 999999,
             display: 'flex',
             flexDirection: 'column',
@@ -55,7 +56,7 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
                     style={{
                         background: 'transparent',
                         border: 'none',
-                        color: 'var(--tg-theme-text-color, #fff)',
+                        color: '#ffffff',
                         cursor: 'pointer',
                         padding: '4px'
                     }}
@@ -89,8 +90,13 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
                                 </div>
                             ))}
                         </Section>
+                    ) : isError ? (
+                        <div className="primora-empty-state">
+                            <p>{error instanceof Error ? error.message : 'Failed to load categories'}</p>
+                            <button type="button" className="primora-retry-btn" onClick={() => refetch()}>Retry</button>
+                        </div>
                     ) : filtered.length === 0 ? (
-                        <Placeholder description="No categories match your search" />
+                        <div className="primora-empty-state">{search.trim() ? 'No categories match your search' : 'No categories are available yet.'}</div>
                     ) : (
                         <Section header={`${platform.toUpperCase()} CATEGORIES`}>
                             {filtered.map(cat => (

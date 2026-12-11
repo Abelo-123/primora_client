@@ -1,11 +1,9 @@
 export function LoadingOverlay({ visible }: { visible: boolean }) {
     if (!visible) return null;
-
     return (
-        <div className="loading-overlay">
-            <div className="skeleton-bar" style={{ width: '60px', height: '60px', borderRadius: '50%', marginBottom: '20px' }} />
-            <div className="skeleton-bar" style={{ width: '120px', height: '18px' }} />
-            <div className="loading-overlay__text" style={{ marginTop: '12px' }}>Loading...</div>
+        <div className="loading-overlay" role="status" aria-label="Loading Primora">
+            <div className="loading-overlay__spinner" />
+            <div className="loading-overlay__text">Loading Primora...</div>
         </div>
     );
 }

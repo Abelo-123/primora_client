@@ -25,12 +25,14 @@ export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
                 </div>
                 <div className="global-header__info">
                     <div className="global-header__name-row">
-                        <span className="global-header__name">{user?.first_name || 'Paxyo'}</span>
-                        <span className="global-header__verified-badge" title="Verified User">
+                        <span className="global-header__name">{user?.first_name || 'Primora'}</span>
+{user?.phone_verified && (
+                        <span className="global-header__verified-badge" title="Phone verified">
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#080d19" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
                                 <polyline points="20 6 9 17 4 12" />
                             </svg>
                         </span>
+                        )}
                     </div>
                     <div className="global-header__balance">
                         {isSyncingBalance || user?.balance == null ? (

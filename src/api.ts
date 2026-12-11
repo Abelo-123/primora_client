@@ -6,7 +6,14 @@ import type {
 } from './types';
 import { getInitDataRaw } from './helpers/telegram';
 
-export const NODE_API_URL = import.meta.env.VITE_NODE_API_URL || 'https://promre-back-neh2.onrender.com/api';
+export const NODE_API_URL = (import.meta.env.VITE_NODE_API_URL || 'https://promre-back-neh2.onrender.com/api').replace(/\/+$/, '');
+
+function unwrapServices(data: any): Service[] {
+    if (data && !Array.isArray(data) && data.error) throw new Error(String(data.error));
+    const list = Array.isArray(data) ? data : (Array.isArray(data?.services) ? data.services : null);
+    if (!list) throw new Error('Primora API returned an unexpected services response');
+    return list.filter((s: any) => s && (s.service ?? s.id) != null && s.name && s.category);
+}
 
 const isDev = import.meta.env.DEV;
 
@@ -130,7 +137,7 @@ export async function getServices(useCache = true, forceRefresh = false): Promis
     try {
         const endpoint = forceRefresh ? '/services?refresh=1' : '/services';
         const data = await nodeApiFetch<any>(endpoint);
-        const validData = Array.isArray(data) ? data : [];
+        const validData = unwrapServices(data);
         if (validData.length > 0) {
             localStorage.setItem(SERVICES_CACHE_KEY, JSON.stringify(validData));
             localStorage.setItem(SERVICES_TIMESTAMP_KEY, Date.now().toString());
@@ -144,14 +151,14 @@ export async function getServices(useCache = true, forceRefresh = false): Promis
                 if (Array.isArray(parsed)) return parsed;
             } catch(e) {}
         }
-        return [];
+        throw err instanceof Error ? err : new Error('Failed to load services');
     }
 }
 
 export async function refreshServices(): Promise<Service[]> {
     try {
         const data = await nodeApiFetch<any>('/services?refresh=1');
-        const validData = Array.isArray(data) ? data : [];
+        const validData = unwrapServices(data);
         if (validData.length > 0) {
             localStorage.setItem(SERVICES_CACHE_KEY, JSON.stringify(validData));
             localStorage.setItem(SERVICES_TIMESTAMP_KEY, Date.now().toString());
@@ -170,7 +177,7 @@ export async function getServicesByCategory(category?: string, ids?: number[], f
     
     const qs = params.toString() ? `?${params.toString()}` : '';
     const data = await nodeApiFetch<any>(`/services${qs}`);
-    return Array.isArray(data) ? data : [];
+    return unwrapServices(data);
 }
 export interface CategoriesResponse {
     success: boolean;
@@ -181,8 +188,10 @@ export interface CategoriesResponse {
 
 export async function getCategories(platform?: string): Promise<string[]> {
     const query = platform ? `?platform=${encodeURIComponent(platform)}` : '';
-    const data = await nodeApiFetch<CategoriesResponse>(`/categories${query}`);
-    return data.categories || [];
+    const data = await nodeApiFetch<CategoriesResponse & { error?: string }>(`/categories${query}`);
+    if ((data as any)?.error) throw new Error(String((data as any).error));
+    if (!Array.isArray(data?.categories)) throw new Error('Primora API returned an unexpected categories response');
+    return data.categories;
 }
 
 export async function getRecommended(): Promise<number[]> {

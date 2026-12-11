@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { List, Section, Input, Placeholder } from '@telegram-apps/telegram-ui';
+import { List, Section, Input } from '@telegram-apps/telegram-ui';
 import type { Service, SocialPlatform } from '../../types';
 import { formatETB } from '../../constants';
 import { useAllServices } from '../../hooks/useAllServices';
@@ -115,7 +115,8 @@ export function SearchModal({ onClose }: Props) {
             top: 0, left: 0, right: 0, bottom: 0,
             width: '100vw',
             height: '100dvh',
-            backgroundColor: 'var(--tg-theme-bg-color, #1a1a2e)',
+            backgroundColor: '#0a0f1d',
+            color: '#ffffff',
             zIndex: 999999,
             display: 'flex',
             flexDirection: 'column',
@@ -136,7 +137,7 @@ export function SearchModal({ onClose }: Props) {
                     style={{
                         background: 'transparent',
                         border: 'none',
-                        color: 'var(--tg-theme-text-color, #fff)',
+                        color: '#ffffff',
                         cursor: 'pointer',
                         padding: '4px'
                     }}
@@ -266,10 +267,10 @@ export function SearchModal({ onClose }: Props) {
                                 })}
                             </Section>
                         ) : (
-                            <Placeholder description="Start typing to search" />
+                            <div className="primora-empty-state">Start typing to search</div>
                         )
                     ) : results.length === 0 ? (
-                        <Placeholder description="No services match your search" />
+                        <div className="primora-empty-state">No services match your search</div>
                     ) : (
                         Array.from(grouped.entries()).map(([category, svcs]) => (
                             <Section key={category} header={category}>

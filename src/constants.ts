@@ -1,7 +1,8 @@
 import type { SocialPlatform, Service } from './types';
 
 // ─── API Configuration ───────────────────────────────────────
-export const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://paxyoback.infinityfreeapp.com';
+// Primora API is separate from Paxyo: never fall back to a Paxyo host.
+export const API_BASE_URL = (import.meta.env.VITE_NODE_API_URL || 'https://promre-back-neh2.onrender.com/api').replace(/\/+$/, '');
 
 // ─── Social Platforms ─────────────────────────────────────────
 export interface PlatformDef {

@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useDeferredValue } from 'react';
 import { createPortal } from 'react-dom';
-import { List, Section, Input, Placeholder } from '@telegram-apps/telegram-ui';
+import { List, Section, Input } from '@telegram-apps/telegram-ui';
 import type { Service } from '../../types';
 import { formatETB } from '../../constants';
 import { useCategoryServices } from '../../hooks/useCategoryServices';
@@ -25,7 +25,7 @@ export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Pr
     const deferredSearch = useDeferredValue(search);
     const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
 
-    const { data: categoryServices = [], isLoading: loading, isError } = useCategoryServices(category, recommendedIds);
+    const { data: categoryServices = [], isLoading: loading, isError, error, refetch } = useCategoryServices(category, recommendedIds);
     const showRateSkeleton = (isSyncingServices && categoryServices.length === 0) || (loading && categoryServices.length === 0);
 
     const filtered = useMemo(() => {
@@ -55,7 +55,8 @@ export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Pr
             top: 0, left: 0, right: 0, bottom: 0,
             width: '100vw',
             height: '100dvh',
-            backgroundColor: 'var(--tg-theme-bg-color, #1a1a2e)',
+            backgroundColor: '#0a0f1d',
+            color: '#ffffff',
             zIndex: 999999,
             display: 'flex',
             flexDirection: 'column',
@@ -76,7 +77,7 @@ export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Pr
                     style={{
                         background: 'transparent',
                         border: 'none',
-                        color: 'var(--tg-theme-text-color, #fff)',
+                        color: '#ffffff',
                         cursor: 'pointer',
                         padding: '4px'
                     }}
@@ -111,9 +112,12 @@ export function ServiceModal({ category, recommendedIds, onSelect, onClose }: Pr
                             ))}
                         </Section>
                     ) : isError ? (
-                        <Placeholder description="Failed to load services" />
+                        <div className="primora-empty-state">
+                            <p>{error instanceof Error ? error.message : 'Failed to load services'}</p>
+                            <button type="button" className="primora-retry-btn" onClick={() => refetch()}>Retry</button>
+                        </div>
                     ) : filtered.length === 0 ? (
-                        <Placeholder description="No services match your search" />
+                        <div className="primora-empty-state">{search.trim() ? 'No services match your search' : 'No services are available yet.'}</div>
                     ) : (
                         <Section header={category}>
                             {visibleServices.map(svc => {

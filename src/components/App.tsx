@@ -14,7 +14,6 @@ import {
   onBackButtonClick,
   onSettingsButtonClick,
   retrieveLaunchParams,
-  isMiniAppDark,
 } from '@telegram-apps/sdk-react';
 import { hapticSelection } from '../helpers/telegram';
 import { NotificationPanel } from './NotificationPanel/NotificationPanel';
@@ -33,6 +32,10 @@ function AppContent() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showSearch, setShowSearch] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [activeTab]);
 
   // Telegram scroll fix: prevent swipe-to-close
   useEffect(() => {
@@ -194,21 +197,20 @@ export function App() {
     (localStorage.getItem('app-theme') as any) || 'auto'
   );
 
-  const isSystemDark = isMiniAppDark();
-  const activeAppearance = themeOverride === 'auto' 
-    ? (isSystemDark ? 'dark' : 'light') 
-    : themeOverride;
+  // Primora's design/CSS is dark-only. Following a light Telegram theme
+  // rendered white text/icons on white surfaces, so always use dark.
+  const activeAppearance = 'dark' as const;
 
   // Sync background to body so the whole frame changes color
   useEffect(() => {
-    document.body.style.backgroundColor = activeAppearance === 'dark' ? '#000000' : '#ffffff';
-    document.body.style.color = activeAppearance === 'dark' ? '#ffffff' : '#000000';
+    document.body.style.backgroundColor = '#080d19';
+    document.body.style.color = '#ffffff';
     
     // Also sync with Telegram SDK for native theme matching
     import('../helpers/telegram').then(m => {
-      m.setBackgroundColor(activeAppearance === 'dark' ? '#000000' : '#ffffff');
-      m.setHeaderColor(activeAppearance === 'dark' ? '#000000' : '#ffffff');
-      m.setTheme(themeOverride === 'auto' ? 'system' : themeOverride === 'dark' ? 'dark' : 'light');
+      m.setBackgroundColor('#080d19');
+      m.setHeaderColor('#080d19');
+      m.setTheme('dark');
     });
   }, [activeAppearance, themeOverride]);
 
