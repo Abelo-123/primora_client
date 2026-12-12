@@ -264,7 +264,9 @@ function normalizeBlock(raw: any, def: LayoutBlockData | null): LayoutBlockData 
     text: raw.text == null ? base.text : String(raw.text).slice(0, 600),
     url: raw.url == null ? base.url : safeBlockUrl(raw.url),
     action: str(raw.action, 40, base.action),
-    visible: raw.visible == null ? base.visible : raw.visible !== false,
+    // Theme is the customer's Light/Black escape hatch: always visible,
+    // even if an old published/template config stored visible:false.
+    visible: type === 'theme' ? true : raw.visible == null ? base.visible : raw.visible !== false,
     width: raw.width == null ? base.width : normalizeWidth(raw.width),
     height: clamp(raw.height ?? raw.minHeight, 0, 600, base.height),
     font: normalizeFontScale(raw.font ?? raw.fontScale ?? raw.fontSize, base.font),
@@ -291,7 +293,9 @@ const BUILDER_DEFAULT_LABELS: Record<string, string> = {
 function normalizePageBlocks(rawList: any, page: PageId, labelOverrides: Record<string, Partial<LayoutBlockData>>, baseBlocks: LayoutBlockData[] = DEFAULT_PAGE_BLOCKS[page]): LayoutBlockData[] {
   const defaults = baseBlocks.map(b =>
     labelOverrides[b.id] ? { ...b, ...labelOverrides[b.id] } : b);
-  if (!Array.isArray(rawList) || !rawList.length) return defaults;
+  if (!Array.isArray(rawList) || !rawList.length) {
+    return defaults.map(b => b.type === 'theme' ? { ...b, visible: true } : b);
+  }
   // Backend block ids are page-prefixed ('order-header'); type is canonical.
   const known = new Map(defaults.map(b => [b.type, b]));
   const seen = new Set<string>();
@@ -311,7 +315,7 @@ function normalizePageBlocks(rawList: any, page: PageId, labelOverrides: Record<
     out.push(block);
   }
   // Never lose a functional block the admin config omitted.
-  for (const def of defaults) if (!seen.has(def.id)) out.push(def);
+  for (const def of defaults) if (!seen.has(def.id)) out.push(def.type === 'theme' ? { ...def, visible: true } : def);
   return out;
 }
 
