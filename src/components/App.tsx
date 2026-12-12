@@ -193,10 +193,11 @@ const queryClient = new QueryClient({
   },
 });
 
-export function App() {
+function ThemedRoot() {
   const lp = useMemo(() => retrieveLaunchParams(), []);
-  
-  // Cache the Telegram launch params in sessionStorage so close-popup.html can retrieve them and reload the app inside the WebView.
+  const { effectiveTheme, customization } = useApp();
+  const pageBg = customization.layout.pageStyles.order.bg || (effectiveTheme === 'light' ? '#fff7ed' : '#080d19');
+  const pageText = customization.layout.pageStyles.order.text || (effectiveTheme === 'light' ? '#1c1917' : '#ffffff');
   useEffect(() => {
     try {
       const launchParams = window.location.search + window.location.hash;
@@ -207,37 +208,31 @@ export function App() {
       console.error('Failed to cache launch params:', e);
     }
   }, []);
-
-  const [themeOverride] = useState<'auto' | 'light' | 'dark'>(
-    (localStorage.getItem('app-theme') as any) || 'auto'
-  );
-
-  // Primora's design/CSS is dark-only. Following a light Telegram theme
-  // rendered white text/icons on white surfaces, so always use dark.
-  const activeAppearance = 'dark' as const;
-
-  // Sync background to body so the whole frame changes color
   useEffect(() => {
-    document.body.style.backgroundColor = '#080d19';
-    document.body.style.color = '#ffffff';
-    
-    // Also sync with Telegram SDK for native theme matching
+    document.body.style.backgroundColor = pageBg;
+    document.body.style.color = pageText;
+    document.documentElement.dataset.theme = effectiveTheme;
     import('../helpers/telegram').then(m => {
-      m.setBackgroundColor('#080d19');
-      m.setHeaderColor('#080d19');
-      m.setTheme('dark');
+      m.setBackgroundColor(pageBg);
+      m.setHeaderColor(pageBg);
+      m.setTheme(effectiveTheme);
     });
-  }, [activeAppearance, themeOverride]);
+  }, [effectiveTheme, pageBg, pageText]);
+  return (
+    <AppRoot
+      appearance={effectiveTheme}
+      platform={['macos', 'ios'].includes(lp.tgWebAppPlatform) ? 'ios' : 'base'}
+    >
+      <AppContent />
+    </AppRoot>
+  );
+}
 
+export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AppProvider>
-        <AppRoot
-          appearance={activeAppearance}
-          platform={['macos', 'ios'].includes(lp.tgWebAppPlatform) ? 'ios' : 'base'}
-        >
-          <AppContent />
-        </AppRoot>
+        <ThemedRoot />
       </AppProvider>
     </QueryClientProvider>
   );

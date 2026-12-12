@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useApp } from '../context/AppContext';
 import { CUSTOM_BLOCK_TYPES, type LayoutBlockData, type PageStyle } from '../customization';
+import { borderOn, cardOn, ensureContrast, isLightColor, mutedOn, readableOn } from '../contrast';
 
 // Wrapper applying one builder block's size/spacing/colors around the
 // existing functional UI. Colors are exposed as CSS vars so inner
@@ -43,18 +44,54 @@ export function blockStyle(block: LayoutBlockData): CSSProperties {
 }
 
 export function pageStyleProps(style: PageStyle): CSSProperties {
+  // Published page colors drive the whole page. Foregrounds are contrast-
+  // checked against the page/card backgrounds so a light template (e.g.
+  // Sandstone) never inherits dark-theme white/pale text or black icon
+  // circles, while admin colors that already read well stay untouched.
+  const bg = style.bg || '#080d19';
+  const text = ensureContrast(style.text, bg, 4.5, readableOn(bg));
+  const muted = mutedOn(bg);
+  const card = cardOn(bg);
+  const cardText = ensureContrast(style.text, card, 4.5, readableOn(card));
+  const cardMuted = mutedOn(card);
+  const border = borderOn(bg);
+  const light = isLightColor(bg);
   return {
     boxSizing: 'border-box',
     width: '100%',
     maxWidth: '100%',
     minWidth: 0,
     background: style.bg || undefined,
-    color: style.text || undefined,
+    color: text,
     padding: style.padding || undefined,
     gap: style.gap,
     minHeight: style.bg ? '100%' : undefined,
-    ['--page-bg' as any]: style.bg || undefined,
-    ['--page-text' as any]: style.text || undefined,
+    ['--page-bg' as any]: bg,
+    ['--page-text' as any]: text,
+    ['--page-muted' as any]: muted,
+    ['--page-card' as any]: card,
+    ['--page-card-text' as any]: cardText,
+    ['--page-card-muted' as any]: cardMuted,
+    ['--page-border' as any]: border,
+    ['--page-icon-bg' as any]: light ? '#ffffff' : 'rgba(18, 26, 43, 0.72)',
+    ['--page-is-light' as any]: light ? '1' : '0',
+    // Telegram UI cells/sections inside the page follow the same theme.
+    ['--tgui--bg_color' as any]: card,
+    ['--tgui--section_bg_color' as any]: card,
+    ['--tgui--secondary_bg_color' as any]: bg,
+    ['--tgui--tertiary_bg_color' as any]: light ? '#ffedd5' : 'rgba(255,255,255,0.06)',
+    ['--tgui--quartenary_bg_color' as any]: card,
+    ['--tgui--text_color' as any]: cardText,
+    ['--tgui--subtitle_text_color' as any]: cardMuted,
+    ['--tgui--hint_color' as any]: cardMuted,
+    ['--tgui--outline' as any]: border,
+    ['--tgui--plain_background' as any]: card,
+    ['--tgui--plain_foreground' as any]: cardText,
+    ['--text-main' as any]: text,
+    ['--text-muted' as any]: muted,
+    ['--surface-glass' as any]: card,
+    ['--surface-elevated' as any]: light ? '#fff7ed' : 'rgba(26, 37, 60, 0.85)',
+    ['--surface-glass-border' as any]: border,
   } as CSSProperties;
 }
 
