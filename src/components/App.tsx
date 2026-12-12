@@ -17,6 +17,7 @@ import {
 } from '@telegram-apps/sdk-react';
 import { hapticSelection } from '../helpers/telegram';
 import { NotificationPanel } from './NotificationPanel/NotificationPanel';
+import { borderOn, cardOn, ensureContrast, isLightColor, mutedOn, readableOn } from '../contrast';
 
 import { OrderPage } from '../pages/OrderPage/OrderPage';
 import { HistoryPage } from '../pages/HistoryPage/HistoryPage';
@@ -138,12 +139,12 @@ function AppContent() {
         justifyContent: 'center', 
         padding: 40, 
         textAlign: 'center',
-        background: '#0a0a12',
-        color: '#e4e4e7'
+        background: 'var(--modal-bg, #0a0a12)',
+        color: 'var(--modal-text, #e4e4e7)'
       }}>
         <div style={{ fontSize: 48, marginBottom: 16 }}>🔧</div>
         <h2 style={{ marginBottom: 8 }}>Maintenance Mode</h2>
-        <p style={{ color: '#71717a' }}>We are currently performing maintenance. Please check back soon.</p>
+        <p style={{ color: 'var(--modal-muted, #71717a)' }}>We are currently performing maintenance. Please check back soon.</p>
       </div>
     );
   }
@@ -197,7 +198,9 @@ function ThemedRoot() {
   const lp = useMemo(() => retrieveLaunchParams(), []);
   const { effectiveTheme, customization } = useApp();
   const pageBg = customization.layout.pageStyles.order.bg || (effectiveTheme === 'light' ? '#fff7ed' : '#080d19');
-  const pageText = customization.layout.pageStyles.order.text || (effectiveTheme === 'light' ? '#1c1917' : '#ffffff');
+  const pageText = ensureContrast(customization.layout.pageStyles.order.text, pageBg, 4.5, readableOn(pageBg));
+  const modalCard = cardOn(pageBg);
+  const modalCardText = ensureContrast(customization.layout.pageStyles.order.text, modalCard, 4.5, readableOn(modalCard));
   useEffect(() => {
     try {
       const launchParams = window.location.search + window.location.hash;
@@ -212,12 +215,37 @@ function ThemedRoot() {
     document.body.style.backgroundColor = pageBg;
     document.body.style.color = pageText;
     document.documentElement.dataset.theme = effectiveTheme;
+    // Portals (category/service/search sheets) render on document.body,
+    // outside the page wrapper, so publish the active appearance variant
+    // globally. This keeps every modal/sheet/dropdown in the chosen
+    // dark/light theme instead of hardcoded dark blue.
+    const root = document.documentElement;
+    const vars: Record<string,string> = {
+      '--modal-bg': pageBg, '--modal-text': pageText, '--modal-muted': mutedOn(pageBg),
+      '--modal-card': modalCard, '--modal-card-text': modalCardText,
+      '--modal-card-muted': mutedOn(modalCard), '--modal-border': borderOn(pageBg),
+      '--modal-input': isLightColor(pageBg) ? '#ffffff' : 'rgba(255,255,255,0.06)',
+      '--page-bg': pageBg, '--page-text': pageText, '--page-muted': mutedOn(pageBg),
+      '--page-card': modalCard, '--page-card-text': modalCardText,
+      '--page-card-muted': mutedOn(modalCard), '--page-border': borderOn(pageBg),
+      '--tg-theme-bg-color': modalCard, '--tg-theme-secondary-bg-color': pageBg,
+      '--tg-theme-text-color': modalCardText, '--tg-theme-hint-color': mutedOn(modalCard),
+      '--tg-theme-subtitle-text-color': mutedOn(modalCard),
+      '--tg-theme-section-separator-color': borderOn(pageBg),
+      '--tg-theme-button-color': getComputedStyle(root).getPropertyValue('--brand-secondary').trim() || '#00f5d4',
+      '--tg-theme-button-text-color': getComputedStyle(root).getPropertyValue('--brand-secondary-text').trim() || readableOn(pageBg),
+      '--tgui--bg_color': modalCard, '--tgui--section_bg_color': modalCard,
+      '--tgui--secondary_bg_color': pageBg, '--tgui--text_color': modalCardText,
+      '--tgui--subtitle_text_color': mutedOn(modalCard), '--tgui--hint_color': mutedOn(modalCard),
+      '--tgui--outline': borderOn(pageBg), '--tgui--divider': borderOn(pageBg),
+    };
+    Object.entries(vars).forEach(([k,v]) => root.style.setProperty(k, v, 'important'));
     import('../helpers/telegram').then(m => {
       m.setBackgroundColor(pageBg);
       m.setHeaderColor(pageBg);
       m.setTheme(effectiveTheme);
     });
-  }, [effectiveTheme, pageBg, pageText]);
+  }, [effectiveTheme, pageBg, pageText, modalCard, modalCardText]);
   return (
     <AppRoot
       appearance={effectiveTheme}
