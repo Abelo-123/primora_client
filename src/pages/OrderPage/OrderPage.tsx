@@ -20,7 +20,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
         user, refreshOrders, isSyncingServices, rateMultiplier, adminMargin,
         recommendedIds, selectedPlatform, selectedCategory, selectedService,
         setSelectedPlatform, setSelectedCategory, setSelectedService,
-        showToast, setBalance, customization, holidayActive
+        showToast, setBalance, customization, holidayActive, effectiveTheme
     } = appContext;
 
     const [showCategoryModal, setShowCategoryModal] = useState(false);
@@ -239,8 +239,8 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
             {/* ─── Phone Verification Banner ─── */}
             {customization.features.verifyPhone && !user?.phone_verified && (
                 <div className="verify-card" style={{
-                    background: 'rgba(18, 26, 43, 0.7)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    background: block.colors.bg || 'var(--page-card, rgba(18, 26, 43, 0.7))',
+                    border: `1px solid ${block.colors.border || 'var(--page-border, rgba(255,255,255,0.08))'}`,
                     borderRadius: '18px',
                     padding: '20px 16px',
                     margin: '12px 16px',
@@ -252,7 +252,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
                     backdropFilter: 'blur(12px)',
                     WebkitBackdropFilter: 'blur(12px)'
                 }}>
-                    <span style={{ fontSize: '13px', color: '#94a3b8', lineHeight: '1.4' }}>
+                    <span style={{ fontSize: '13px', color: 'var(--page-card-muted, #94a3b8)', lineHeight: '1.4' }}>
                         {block.text || 'Verify your phone number to unlock additional benefits and improve account security'}
                     </span>
                     <button
@@ -470,7 +470,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
         topServices: (block: any) => (
             <div className="top-services-block" style={{ margin: '0 16px' }}>
                 <button type="button" onClick={() => handlePlatformSelect('top' as any)}
-                    style={{ width: '100%', padding: '14px 16px', borderRadius: 16, border: '1px solid rgba(255,255,255,0.1)', background: block.colors.bg || 'rgba(18,26,43,0.7)', color: block.colors.text || '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
+                    style={{ width: '100%', padding: '14px 16px', borderRadius: 16, border: `1px solid ${block.colors.border || 'var(--page-border, rgba(255,255,255,0.1))'}`, background: block.colors.bg || 'var(--page-card, rgba(18,26,43,0.7))', color: block.colors.text || 'var(--page-card-text, #fff)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
                     {block.label || 'Top Services'}
                 </button>
                 {block.text ? <div style={{ marginTop: 8, fontSize: 13, opacity: 0.8 }}>{block.text}</div> : null}
@@ -479,7 +479,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
     };
 
     return (
-        <div className="order-page-wrapper" style={pageStyleProps(customization.layout.pageStyles.order)}>
+        <div className="order-page-wrapper" style={pageStyleProps(customization.layout.pageStyles.order, effectiveTheme)}>
             {renderLayoutBlocks(customization.layout.pages.order, blocks, holidayActive ? ['news'] : [])}
             {/* ─── Phone Verification Modal ─── */}
             {showVerifyModal && !user?.phone_verified && (
