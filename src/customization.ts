@@ -25,10 +25,29 @@ export interface LayoutBlockData {
 export interface PageStyle { bg: string; text: string; padding: number; gap: number }
 export type ThemeMode = 'dark' | 'light';
 export type ThemePreference = 'system' | ThemeMode;
+export const HEADER_ICONS = ['star','wallet','gift','plus','bell','search','check','shield','crown','heart','bolt','chat','phone','globe','home','user','card','clock','menu','grid','telegram','youtube','tiktok','facebook','instagram','twitter','settings','help','share','qr'];
+export interface HeaderCustomItem {
+  id: string; visible: boolean; label: string; icon: string; action: string; url: string;
+  color: string; bgColor: string; size: number; side: 'left' | 'right';
+}
+export interface HeaderCustom {
+  order: string[]; identityOrder: string[]; identityVisible: boolean;
+  avatar: { visible: boolean; size: number; shape: 'circle' | 'rounded' | 'square'; borderWidth: number; borderColor: string; bgColor: string };
+  name: { visible: boolean; font: number; color: string };
+  verified: { visible: boolean; icon: string; color: string; bgColor: string; size: number;
+    position: 'afterName' | 'beforeName' | 'avatarCorner' | 'ownRow'; showWhen: 'verified' | 'always' };
+  balance: { visible: boolean; label: string; format: '2dec' | '0dec' | 'compact'; currency: string;
+    position: 'underName' | 'right' | 'belowHeader'; font: number; color: string };
+  notifications: { size: number; color: string; bgColor: string };
+  search: { size: number; color: string; bgColor: string };
+  profileButtonStyle: { font: number; color: string; bgColor: string; borderColor: string; radius: number };
+  customItems: HeaderCustomItem[];
+}
 export interface ThemeVariant {
   brandPrimaryColor: string; brandSecondaryColor: string;
   socials: SocialCustom[]; tabs: TabCustom[];
   news: AppCustomization['news']; profileButton: AppCustomization['profileButton'];
+  header: HeaderCustom;
   invite: AppCustomization['invite']; features: Record<string, boolean>;
   layout: AppCustomization['layout'];
 }
@@ -39,6 +58,7 @@ export interface AppCustomization {
   tabs: TabCustom[];
   news: { mode: 'scrolling' | 'static' | 'hidden'; label: string; text: string; speed: number };
   profileButton: { visible: boolean; label: string; action: string; url: string; icon: string };
+  header: HeaderCustom;
   invite: { enabled: boolean; label: string; rewardText: string };
   features: Record<string, boolean>;
   layout: {
@@ -165,6 +185,18 @@ export const DEFAULT_CUSTOMIZATION: AppCustomization = {
   ].map(t => ({ ...t, textColor: '', bgColor: '', activeColor: '', iconColor: '', font: 1, height: 0 })),
   news: { mode: 'scrolling', label: 'NEWS', text: '', speed: 18 },
   profileButton: { visible: true, label: '+ ADD FUNDS', action: 'deposit', url: '', icon: 'plus' },
+  header: {
+    order: ['avatar', 'identity', 'profileButton', 'notifications', 'search'],
+    identityOrder: ['name', 'verified', 'balance'], identityVisible: true,
+    avatar: { visible: true, size: 48, shape: 'circle', borderWidth: 2, borderColor: '', bgColor: '' },
+    name: { visible: true, font: 16, color: '' },
+    verified: { visible: true, icon: 'check', color: '', bgColor: '', size: 16, position: 'afterName', showWhen: 'verified' },
+    balance: { visible: true, label: '', format: '2dec', currency: 'ETB', position: 'underName', font: 13, color: '' },
+    notifications: { size: 22, color: '', bgColor: '' },
+    search: { size: 22, color: '', bgColor: '' },
+    profileButtonStyle: { font: 11, color: '', bgColor: '', borderColor: '', radius: 20 },
+    customItems: [],
+  },
   invite: { enabled: true, label: 'Invite Friends', rewardText: '' },
   features: {
     verifyPhone: true, search: true, notifications: true, categories: true,
@@ -259,6 +291,65 @@ function normalizePageStyle(raw: any, base: PageStyle = defaultPageStyle()): Pag
 // field by field, and anything the config omits keeps the template value
 // instead of snapping back to the Primora defaults. With no base this behaves
 // exactly as before (DEFAULT_CUSTOMIZATION).
+function normalizeHeader(raw: any, base: HeaderCustom): HeaderCustom {
+  const d = JSON.parse(JSON.stringify(base)) as HeaderCustom;
+  if (!raw || typeof raw !== 'object') return d;
+  const pick = (v: any, list: string[], fb: string) => list.includes(v) ? v : fb;
+  const items: HeaderCustomItem[] = [];
+  const seenItem = new Set<string>();
+  for (const it of (Array.isArray(raw.customItems) ? raw.customItems : [])) {
+    if (!it || typeof it !== 'object' || items.length >= 8) continue;
+    const id = String(it.id || '').slice(0, 48);
+    if (!/^[a-zA-Z0-9_-]+$/.test(id) || seenItem.has(id)) continue;
+    seenItem.add(id);
+    items.push({ id, visible: it.visible !== false, label: String(it.label || '').slice(0, 24),
+      icon: pick(it.icon, HEADER_ICONS, 'star'),
+      action: pick(it.action, ['deposit','invite','url','order','history','more','notifications','search','none'], 'none'),
+      url: safeHttpsUrl(it.url), color: validColor(it.color), bgColor: validColor(it.bgColor),
+      size: clamp(it.size, 14, 40, 22), side: it.side === 'left' ? 'left' : 'right' });
+  }
+  const knownTop = ['avatar','identity','profileButton','notifications','search', ...items.map(i => 'custom:' + i.id)];
+  const order: string[] = [];
+  for (const id of (Array.isArray(raw.order) ? raw.order : [])) {
+    if (knownTop.includes(id) && !order.includes(id)) order.push(id);
+  }
+  for (const id of knownTop) if (!order.includes(id)) order.push(id);
+  const identityOrder: string[] = [];
+  for (const id of (Array.isArray(raw.identityOrder) ? raw.identityOrder : [])) {
+    if (['name','verified','balance'].includes(id) && !identityOrder.includes(id)) identityOrder.push(id);
+  }
+  for (const id of ['name','verified','balance']) if (!identityOrder.includes(id)) identityOrder.push(id);
+  const a = raw.avatar || {}, n = raw.name || {}, v = raw.verified || {}, b = raw.balance || {};
+  const act = (x: any, fb: any) => ({ size: clamp(x?.size, 14, 40, fb.size), color: validColor(x?.color), bgColor: validColor(x?.bgColor) });
+  return {
+    order, identityOrder,
+    identityVisible: raw.identityVisible == null ? d.identityVisible : raw.identityVisible !== false,
+    avatar: { visible: a.visible == null ? d.avatar.visible : a.visible !== false,
+      size: clamp(a.size, 28, 80, d.avatar.size), shape: pick(a.shape, ['circle','rounded','square'], d.avatar.shape) as any,
+      borderWidth: clamp(a.borderWidth, 0, 6, d.avatar.borderWidth),
+      borderColor: validColor(a.borderColor), bgColor: validColor(a.bgColor) },
+    name: { visible: n.visible == null ? d.name.visible : n.visible !== false,
+      font: clamp(n.font, 10, 28, d.name.font), color: validColor(n.color) },
+    verified: { visible: v.visible == null ? d.verified.visible : v.visible !== false,
+      icon: pick(v.icon, ['check','star','shield','crown','heart','bolt'], d.verified.icon),
+      color: validColor(v.color), bgColor: validColor(v.bgColor), size: clamp(v.size, 10, 36, d.verified.size),
+      position: pick(v.position, ['afterName','beforeName','avatarCorner','ownRow'], d.verified.position) as any,
+      showWhen: pick(v.showWhen, ['verified','always'], d.verified.showWhen) as any },
+    balance: { visible: b.visible == null ? d.balance.visible : b.visible !== false,
+      label: String(b.label ?? d.balance.label).slice(0, 24),
+      format: pick(b.format, ['2dec','0dec','compact'], d.balance.format) as any,
+      currency: String(b.currency ?? d.balance.currency).slice(0, 8),
+      position: pick(b.position, ['underName','right','belowHeader'], d.balance.position) as any,
+      font: clamp(b.font, 9, 26, d.balance.font), color: validColor(b.color) },
+    notifications: act(raw.notifications, d.notifications),
+    search: act(raw.search, d.search),
+    profileButtonStyle: { font: clamp(raw.profileButtonStyle?.font, 9, 22, d.profileButtonStyle.font),
+      color: validColor(raw.profileButtonStyle?.color), bgColor: validColor(raw.profileButtonStyle?.bgColor),
+      borderColor: validColor(raw.profileButtonStyle?.borderColor),
+      radius: clamp(raw.profileButtonStyle?.radius, 0, 32, d.profileButtonStyle.radius) },
+    customItems: items,
+  };
+}
 function normalizeCustomizationCore(input: any, base: AppCustomization = DEFAULT_CUSTOMIZATION): AppCustomization {
   const d = base;
   if (!input || typeof input !== 'object') return JSON.parse(JSON.stringify(d)) as AppCustomization;
@@ -335,6 +426,7 @@ function normalizeCustomizationCore(input: any, base: AppCustomization = DEFAULT
       url: input.profileButton?.url == null ? d.profileButton.url : safeHttpsUrl(input.profileButton.url),
       icon: String(input.profileButton?.icon || d.profileButton.icon).slice(0, 24),
     },
+    header: normalizeHeader(input.header, d.header),
     invite,
     features: { ...d.features, ...(input.features || {}) },
     layout: { pages, pageStyles },
@@ -375,12 +467,12 @@ export function recolorVariant(source: AppCustomization, mode: ThemeMode): Theme
     textColor: light ? '#57534e' : '#94a3b8', activeColor: light ? '#9a3412' : secondary, iconColor: secondary }));
   c.socials = c.socials.map(x => ({ ...x, bgColor: cardBg, textColor: pageText, iconColor: secondary }));
   return { brandPrimaryColor: primary, brandSecondaryColor: secondary,
-    socials: c.socials, tabs: c.tabs, news: c.news, profileButton: c.profileButton,
+    socials: c.socials, tabs: c.tabs, news: c.news, profileButton: c.profileButton, header: c.header,
     invite: c.invite, features: c.features, layout: c.layout };
 }
 function variantFromCore(c: AppCustomization, primary: string, secondary: string): ThemeVariant {
   return { brandPrimaryColor: primary, brandSecondaryColor: secondary, socials: c.socials,
-    tabs: c.tabs, news: c.news, profileButton: c.profileButton, invite: c.invite,
+    tabs: c.tabs, news: c.news, profileButton: c.profileButton, header: c.header, invite: c.invite,
     features: c.features, layout: c.layout };
 }
 export function normalizeCustomization(input: any, base: AppCustomization = DEFAULT_CUSTOMIZATION): AppCustomization {
@@ -391,7 +483,7 @@ export function normalizeCustomization(input: any, base: AppCustomization = DEFA
   const normalizeVariant = (raw: any, fallback: ThemeVariant): ThemeVariant => {
     if (!raw || typeof raw !== 'object' || !Object.keys(raw).length) return fallback;
     const vc = normalizeCustomizationCore(raw, { ...core, socials: fallback.socials, tabs: fallback.tabs,
-      news: fallback.news, profileButton: fallback.profileButton, invite: fallback.invite,
+      news: fallback.news, profileButton: fallback.profileButton, header: fallback.header, invite: fallback.invite,
       features: fallback.features, layout: fallback.layout });
     return variantFromCore(vc,
       validColor(raw.brandPrimaryColor ?? raw.brand_primary_color) || fallback.brandPrimaryColor,
@@ -412,5 +504,5 @@ export function customizationForMode(c: AppCustomization, mode: ThemeMode): AppC
   const v = c.appearance?.[mode];
   if (!v) return c;
   return { ...c, socials: v.socials, tabs: v.tabs, news: v.news,
-    profileButton: v.profileButton, invite: v.invite, features: v.features, layout: v.layout };
+    profileButton: v.profileButton, header: v.header || c.header, invite: v.invite, features: v.features, layout: v.layout };
 }
