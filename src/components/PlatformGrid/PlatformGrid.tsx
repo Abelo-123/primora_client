@@ -1,6 +1,7 @@
 import { hapticSelection } from '../../helpers/telegram';
 import { useApp } from '../../context/AppContext';
 import type { SocialPlatform } from '../../types';
+import { ensureContrast, isLightColor } from '../../contrast';
 
 interface Props {
     selectedPlatform: SocialPlatform | null;
@@ -73,7 +74,7 @@ export function PlatformGrid({ selectedPlatform, onSelect }: Props) {
     const { customization } = useApp();
     const platforms = customization.socials
         .filter(s => s.visible)
-        .map(s => ({ id: s.id, label: s.label, icon: PLATFORM_ICONS[s.icon] || PLATFORM_ICONS[s.id] || PLATFORM_ICONS.other, target: s.target, textColor: s.textColor, iconColor: s.iconColor, bgColor: s.bgColor }));
+        .map(s => { const bg = s.bgColor || (isLightColor(customization.layout.pageStyles.order.bg || '#080d19') ? '#ffffff' : '#101827'); return { id: s.id, label: s.label, icon: PLATFORM_ICONS[s.icon] || PLATFORM_ICONS[s.id] || PLATFORM_ICONS.other, target: s.target, textColor: s.textColor ? ensureContrast(s.textColor, bg, 4.5) : '', iconColor: s.iconColor ? ensureContrast(s.iconColor, bg, 3.5) : '', bgColor: s.bgColor }; });
     if (!platforms.length) return null;
     return (
         <div className="platform-grid">
