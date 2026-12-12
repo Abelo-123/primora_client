@@ -14,7 +14,7 @@ import * as api from '../api';
 import Swal from 'sweetalert2';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAverageTimes } from '../hooks/useAverageTimes';
-import type { AppCustomization } from '../customization';
+import { customizationForMode, type AppCustomization, type ThemeMode, type ThemePreference } from '../customization';
 import {
     RESELLER_ID, RESELLER_TEMPLATE, IS_DEFAULT_RESELLER,
     resolveAppearance, resolveResellerName,
@@ -79,6 +79,8 @@ interface AppState {
     brandPrimaryColor: string;
     brandSecondaryColor: string;
     customization: AppCustomization;
+    effectiveTheme: ThemeMode;
+    themePreference: ThemePreference;
     resellerId: string;
     resellerName: string;
     resellerTemplateId: string;
@@ -112,6 +114,7 @@ interface AppActions {
     refreshOrders: () => Promise<void>;
     refreshDeposits: () => Promise<void>;
     refreshAlerts: () => Promise<void>;
+    setThemePreference: (p: ThemePreference) => void;
 }
 
 type AppContextType = AppState & AppActions;
@@ -208,7 +211,20 @@ export function resolveSettingsData(settingsData: any): ResolvedSettings {
         botUsername: settingsData?.botUsername || (IS_DEFAULT_RESELLER ? 'Primora444_bot' : ''),
         brandPrimaryColor: appearance.brandPrimaryColor,
         brandSecondaryColor: appearance.brandSecondaryColor,
-        customization: appearance.customization,
+        customization: (() => {
+            const c = appearance.customization;
+            const rawAppearance = settingsData?.customization?.appearance;
+            if (c.appearance && !rawAppearance) {
+                const bg = c.layout.pageStyles.order.bg || '';
+                const light = /^#[0-9a-f]{6}$/i.test(bg) &&
+                    (0.2126 * parseInt(bg.slice(1, 3), 16) + 0.7152 * parseInt(bg.slice(3, 5), 16) +
+                     0.0722 * parseInt(bg.slice(5, 7), 16)) / 255 > 0.55;
+                const slot = light ? c.appearance.light : c.appearance.dark;
+                slot.brandPrimaryColor = appearance.brandPrimaryColor;
+                slot.brandSecondaryColor = appearance.brandSecondaryColor;
+            }
+            return c;
+        })(),
         resellerName: resellerName.name,
         resellerNameExplicit: resellerName.explicit,
         recommendedIds: topServicesIds
@@ -284,6 +300,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // right colors/layout; saved backend settings replace it when they load.
     const [settings, _setSettings] = useState<ResolvedSettings>(() => resolveSettingsData(null));
     const settingsRef = useRef<ResolvedSettings>(settings);
+    const [themePreference, setThemePreferenceState] = useState<ThemePreference>(() => {
+        const saved = localStorage.getItem('app-theme');
+        return saved === 'dark' || saved === 'light' ? saved : 'system';
+    });
+    const [systemTheme, setSystemTheme] = useState<ThemeMode>(() => {
+        const tg = (window as any).Telegram?.WebApp;
+        if (tg?.colorScheme === 'light' || tg?.colorScheme === 'dark') return tg.colorScheme;
+        return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    });
+    useEffect(() => {
+        const tg = (window as any).Telegram?.WebApp;
+        const onTheme = () => {
+            if (tg?.colorScheme === 'light' || tg?.colorScheme === 'dark') setSystemTheme(tg.colorScheme);
+        };
+        tg?.onEvent?.('themeChanged', onTheme);
+        const mq = window.matchMedia?.('(prefers-color-scheme: light)');
+        const onMq = (e: MediaQueryListEvent) => { if (!tg?.colorScheme) setSystemTheme(e.matches ? 'light' : 'dark'); };
+        mq?.addEventListener?.('change', onMq);
+        return () => { tg?.offEvent?.('themeChanged', onTheme); mq?.removeEventListener?.('change', onMq); };
+    }, []);
+    const adminDefaultMode = settings.customization.appearance?.mode || 'system';
+    const effectiveTheme: ThemeMode = themePreference !== 'system' ? themePreference
+        : adminDefaultMode !== 'system' ? adminDefaultMode : systemTheme;
+    const effectiveCustomization = customizationForMode(settings.customization, effectiveTheme);
+    const effectiveVariant = settings.customization.appearance?.[effectiveTheme];
+    const setThemePreference = useCallback((pref: ThemePreference) => {
+        setThemePreferenceState(pref);
+        try { localStorage.setItem('app-theme', pref === 'system' ? 'auto' : pref); } catch {}
+    }, []);
+    useEffect(() => {
+        if (effectiveVariant) applyBrandColors(effectiveVariant.brandPrimaryColor, effectiveVariant.brandSecondaryColor);
+    }, [effectiveTheme, effectiveVariant?.brandPrimaryColor, effectiveVariant?.brandSecondaryColor]);
     const applyResolvedSettings = useCallback((resolved: ResolvedSettings) => {
         settingsRef.current = resolved;
         _setSettings(resolved);
@@ -825,9 +873,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         maintenanceMode: settings.maintenanceMode,
         userCanOrder: settings.userCanOrder,
         marqueeText: settings.marqueeText,
-        brandPrimaryColor: settings.brandPrimaryColor,
-        brandSecondaryColor: settings.brandSecondaryColor,
-        customization: settings.customization,
+        brandPrimaryColor: effectiveVariant?.brandPrimaryColor || settings.brandPrimaryColor,
+        brandSecondaryColor: effectiveVariant?.brandSecondaryColor || settings.brandSecondaryColor,
+        customization: effectiveCustomization,
+        effectiveTheme,
+        themePreference,
         resellerId: RESELLER_ID,
         resellerName: settings.resellerName,
         resellerTemplateId: RESELLER_TEMPLATE.id,
@@ -859,11 +909,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
         refreshOrders: async () => { await refreshOrders(); },
         refreshDeposits,
         refreshAlerts,
+        setThemePreference,
     }), [
         user, isTelegramApp, enrichedServices, recommendedIds, selectedPlatform,
         selectedCategory, selectedService, orders, deposits, alerts,
         settings, activeTab, toasts, isLoading, unreadAlerts,
         isSyncingBalance, isSyncingServices, isSyncingOrders, isSyncingDeposits, isSyncingAlerts,
+        effectiveTheme, themePreference, setThemePreference,
         handleSetActiveTab, handleSetSelectedPlatform, handleSetSelectedService,
         showToast, removeToast, refreshServices, refreshSettings, refreshOrders, refreshDeposits, refreshAlerts, setBalance
     ]);
