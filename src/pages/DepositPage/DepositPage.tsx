@@ -27,7 +27,7 @@ const NODE_API_URL = (import.meta.env.VITE_NODE_API_URL || 'https://promre-back-
 type DepositStep = 'amount' | 'verifying' | 'success' | 'error';
 
 export function DepositPage({ header }: { header: (block: any) => React.ReactNode }) {
-    const { user, deposits, setBalance, refreshDeposits, showToast, botUsername, isSyncingDeposits, customization } = useApp();
+    const { user, deposits, setBalance, refreshDeposits, showToast, botUsername, isSyncingDeposits, customization, effectiveTheme } = useApp();
     const [amount, setAmount] = useState('');
     const [step, setStep] = useState<DepositStep>('amount');
     const [errorMessage, setErrorMessage] = useState('');
@@ -645,7 +645,7 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
     };
 
     return (
-        <div className="deposit-page-wrapper" style={pageStyleProps(customization.layout.pageStyles.deposit)}>
+        <div className="deposit-page-wrapper" style={pageStyleProps(customization.layout.pageStyles.deposit, effectiveTheme)}>
             {renderLayoutBlocks(customization.layout.pages.deposit, blocks, step !== 'amount' ? ['depositStatus'] : [])}
         </div>
     );
