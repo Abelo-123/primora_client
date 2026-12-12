@@ -289,6 +289,10 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
                     onClick={() => {
                         if (selectedPlatform) {
                             setShowCategoryModal(true);
+                        } else if (!customization.socials.some(x => x.visible) || !customization.features.categories) {
+                            // Social grid deleted by admin: Category picker still works standalone.
+                            setSelectedPlatform('other' as any);
+                            setShowCategoryModal(true);
                         } else {
                             showToast('error', 'Please select a social media platform first (e.g. TikTok, Telegram).');
                             import('../../helpers/telegram').then(m => m.hapticNotification('error'));
@@ -307,6 +311,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
                     style={{ opacity: selectedCategory ? 1 : 0.72, transition: 'opacity 0.2s' }}
                     onClick={() => {
                         if (selectedCategory) setShowServiceModal(true);
+                        else showToast('error', 'Select a category first.');
                     }}
                     after={<span style={{ color: 'var(--brand-primary)', fontSize: '16px', fontWeight: 'bold' }}>∨</span>}
                 >
@@ -490,13 +495,14 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
                     backdropFilter: 'blur(8px)'
                 }}>
                     <div style={{
-                        background: '#0e1626',
+                        background: 'var(--modal-card)',
+                        color: 'var(--modal-card-text)',
                         padding: '24px 20px',
                         borderRadius: '20px',
                         width: '90%',
                         maxWidth: '460px',
                         boxShadow: '0 12px 40px rgba(0, 0, 0, 0.5)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        border: '1px solid var(--modal-border)',
                         position: 'relative'
                     }}>
                         <button
@@ -507,7 +513,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
                                 right: '12px',
                                 background: 'transparent',
                                 border: 'none',
-                                color: '#8e9aaf',
+                                color: 'var(--modal-muted)',
                                 fontSize: '18px',
                                 cursor: 'pointer',
                                 padding: '4px'
@@ -523,9 +529,9 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
             )}
 
             {/* ─── Modals ─── */}
-            {showCategoryModal && selectedPlatform && (
+            {showCategoryModal && (selectedPlatform || !customization.socials.some(x => x.visible)) && (
                 <CategoryModal
-                    platform={selectedPlatform}
+                    platform={(selectedPlatform || 'other') as any}
                     onSelect={handleCategorySelect}
                     onClose={() => setShowCategoryModal(false)}
                 />
