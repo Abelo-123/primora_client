@@ -5,6 +5,14 @@ import type {
     CustomField,
 } from './types';
 import { getInitDataRaw } from './helpers/telegram';
+import {
+    RESELLER_ID, RESELLER_NAME, IS_DEFAULT_RESELLER, RESELLER_TEMPLATE,
+    SETTINGS_CACHE_KEY, SETTINGS_TIMESTAMP_KEY,
+    SERVICES_CACHE_KEY, SERVICES_TIMESTAMP_KEY,
+    settingsBelongToReseller,
+} from './reseller';
+
+export { RESELLER_ID, SETTINGS_CACHE_KEY, SERVICES_CACHE_KEY };
 
 export const NODE_API_URL = (import.meta.env.VITE_NODE_API_URL || 'https://promre-back-neh2.onrender.com/api').replace(/\/+$/, '');
 
@@ -110,10 +118,8 @@ export async function authenticateTelegram(initData: string): Promise<AuthRespon
     });
 }
 
-const SERVICES_CACHE_KEY = 'primora_services_cache';
-const SERVICES_TIMESTAMP_KEY = 'primora_services_timestamp';
-const SETTINGS_CACHE_KEY = 'primora_settings_cache';
-const SETTINGS_TIMESTAMP_KEY = 'primora_settings_timestamp';
+// Cache keys come from ./reseller and are scoped to this deployment's
+// build-time reseller, so settings/colors/services never mix across resellers.
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes cache for services (SWR pattern)
 const SETTINGS_CACHE_DURATION = 1 * 60 * 1000; // 1 minute cache for settings
 
@@ -310,6 +316,15 @@ export interface AppSettings {
     admin_margin?: number;
     profit_margin?: number;
     holidayName: string;
+    holiday_name?: string;
+    holidayText?: string;
+    holiday_text?: string;
+    holidayMessage?: string;
+    bannerText?: string;
+    promoText?: string;
+    holidayActive?: boolean;
+    holiday_active?: boolean;
+    discount_percent?: number;
     maintenanceMode: boolean;
     userCanOrder: boolean;
     marqueeText: string;
@@ -320,42 +335,106 @@ export interface AppSettings {
     brandSecondaryColor?: string;
     brand_secondary_color?: string;
     customization?: any;
+    // Per-reseller scope: the backend may echo which reseller it answered for
+    // and whether a customization/brand was actually saved for them.
+    reseller_id?: string;
+    resellerId?: string;
+    resellerName?: string;
+    reseller_name?: string;
+    brandName?: string;
+    brand_name?: string;
+    appName?: string;
+    hasCustomization?: boolean;
+    customizationSaved?: boolean;
+    customizationSource?: string;
+    hasBrand?: boolean;
+    brandSaved?: boolean;
+    brandSource?: string;
+}
+
+// Cached settings are stored wrapped with the reseller they were fetched for
+// and only read back for that same reseller.
+export function readCachedSettings(): AppSettings | null {
+    try {
+        const cached = localStorage.getItem(SETTINGS_CACHE_KEY);
+        if (!cached) return null;
+        const parsed = JSON.parse(cached);
+        const data = parsed && parsed.resellerId === RESELLER_ID ? parsed.data : null;
+        if (!data || !settingsBelongToReseller(data)) return null;
+        return data as AppSettings;
+    } catch (e) {
+        return null;
+    }
+}
+
+function fallbackSettings(): AppSettings {
+    // No backend answer: this reseller's starting template colors and no
+    // customization, so the template layout applies. Never another
+    // reseller's (or the old gold/cyan) defaults.
+    return {
+        rateMultiplier: 1,
+        holidayName: '',
+        discountPercent: 0,
+        maintenanceMode: false,
+        userCanOrder: true,
+        marqueeText: IS_DEFAULT_RESELLER
+            ? 'Welcome to Primora SMM!'
+            : `Welcome to ${RESELLER_NAME || RESELLER_ID}!`,
+        topServicesIds: '',
+        botUsername: IS_DEFAULT_RESELLER ? 'Primora444_bot' : '',
+        brandPrimaryColor: RESELLER_TEMPLATE.brandPrimaryColor,
+        brand_primary_color: RESELLER_TEMPLATE.brandPrimaryColor,
+        brandSecondaryColor: RESELLER_TEMPLATE.brandSecondaryColor,
+        brand_secondary_color: RESELLER_TEMPLATE.brandSecondaryColor,
+        reseller_id: RESELLER_ID,
+        resellerName: RESELLER_NAME || undefined,
+    };
 }
 
 export async function getSettings(useCache = true, forceRefresh = false): Promise<AppSettings> {
     if (useCache && !forceRefresh) {
-        const cached = localStorage.getItem(SETTINGS_CACHE_KEY);
         const timestamp = localStorage.getItem(SETTINGS_TIMESTAMP_KEY);
-        if (cached && timestamp) {
-            const age = Date.now() - parseInt(timestamp);
-            if (age < SETTINGS_CACHE_DURATION) {
-                return JSON.parse(cached);
-            }
+        if (timestamp && Date.now() - parseInt(timestamp) < SETTINGS_CACHE_DURATION) {
+            const cached = readCachedSettings();
+            if (cached) return cached;
         }
     }
 
+    // Scope the settings request to this deployment's reseller, in both the
+    // query string and the x-reseller-id header.
+    const params = new URLSearchParams({ reseller_id: RESELLER_ID });
+    if (forceRefresh) {
+        params.append('refresh', '1');
+        // Cache-bust per reseller request so no CDN/browser cache can serve
+        // stale holiday/marquee/discount state after activation/deactivation.
+        params.append('_', Date.now().toString());
+    }
+    const endpoint = `/app/settings?${params.toString()}`;
+
     try {
-        const endpoint = forceRefresh ? '/app/settings?refresh=1' : '/app/settings';
-        const data = await nodeApiFetch<AppSettings>(endpoint);
-        localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(data));
-        localStorage.setItem(SETTINGS_TIMESTAMP_KEY, Date.now().toString());
+        let data: AppSettings;
+        try {
+            data = await nodeApiFetch<AppSettings>(endpoint, {
+                headers: { 'x-reseller-id': RESELLER_ID },
+                cache: 'no-store',
+            });
+        } catch (err) {
+            // A TypeError here is a blocked/failed fetch, e.g. the backend CORS
+            // policy not yet allowing the x-reseller-id header. Retry once
+            // query-only so settings still load scoped by reseller_id.
+            if (!(err instanceof TypeError)) throw err;
+            data = await nodeApiFetch<AppSettings>(endpoint, { cache: 'no-store' });
+        }
+        // A payload echoed for a different reseller is not ours: do not apply
+        // or cache it under this reseller.
+        if (!settingsBelongToReseller(data)) throw new Error('Settings returned for a different reseller');
+        try {
+            localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify({ resellerId: RESELLER_ID, data }));
+            localStorage.setItem(SETTINGS_TIMESTAMP_KEY, Date.now().toString());
+        } catch (e) {}
         return data;
     } catch (err) {
-        const cached = localStorage.getItem(SETTINGS_CACHE_KEY);
-        if (cached) return JSON.parse(cached);
-        return {
-            rateMultiplier: 1,
-            holidayName: '',
-            maintenanceMode: false,
-            userCanOrder: true,
-            marqueeText: 'Welcome to Primora SMM!',
-            topServicesIds: '',
-            botUsername: 'Primora444_bot',
-            brandPrimaryColor: '#ffd700',
-            brand_primary_color: '#ffd700',
-            brandSecondaryColor: '#00f5d4',
-            brand_secondary_color: '#00f5d4',
-        };
+        return readCachedSettings() || fallbackSettings();
     }
 }
 

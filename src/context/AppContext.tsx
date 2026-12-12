@@ -14,11 +14,17 @@ import * as api from '../api';
 import Swal from 'sweetalert2';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAverageTimes } from '../hooks/useAverageTimes';
-import { DEFAULT_CUSTOMIZATION, normalizeCustomization, type AppCustomization } from '../customization';
+import type { AppCustomization } from '../customization';
+import {
+    RESELLER_ID, RESELLER_TEMPLATE, IS_DEFAULT_RESELLER,
+    resolveAppearance, resolveResellerName,
+} from '../reseller';
 
 
-export const DEFAULT_BRAND_PRIMARY = '#ffd700';
-export const DEFAULT_BRAND_SECONDARY = '#00f5d4';
+// This deployment's starting brand colors (for primore: the live blue/green).
+// A saved backend brand overrides them; see resolveAppearance in ../reseller.
+export const DEFAULT_BRAND_PRIMARY = RESELLER_TEMPLATE.brandPrimaryColor;
+export const DEFAULT_BRAND_SECONDARY = RESELLER_TEMPLATE.brandSecondaryColor;
 function normalizeBrandColor(value: unknown, fallback: string): string {
     const v = typeof value === 'string' ? value.trim().toLowerCase() : '';
     return /^#[0-9a-f]{6}$/.test(v) ? v : fallback;
@@ -62,6 +68,10 @@ interface AppState {
     rateMultiplier: number;
     adminMargin: number;
     holidayName: string;
+    holidayText: string;
+    holidayActive: boolean;
+    holidayBannerText: string;
+    discountPercent: number;
     maintenanceMode: boolean;
     userCanOrder: boolean;
     marqueeText: string;
@@ -69,6 +79,9 @@ interface AppState {
     brandPrimaryColor: string;
     brandSecondaryColor: string;
     customization: AppCustomization;
+    resellerId: string;
+    resellerName: string;
+    resellerTemplateId: string;
     activeTab: TabId;
     toasts: ToastMessage[];
     isLoading: boolean;
@@ -95,6 +108,7 @@ interface AppActions {
     showToast: (type: ToastMessage['type'], message: string) => void;
     removeToast: (id: string) => void;
     refreshServices: () => Promise<void>;
+    refreshSettings: () => Promise<void>;
     refreshOrders: () => Promise<void>;
     refreshDeposits: () => Promise<void>;
     refreshAlerts: () => Promise<void>;
@@ -108,6 +122,99 @@ export function useApp(): AppContextType {
     const ctx = useContext(AppContext);
     if (!ctx) throw new Error('useApp must be used within AppProvider');
     return ctx;
+}
+
+interface ResolvedSettings {
+    rateMultiplier: number;
+    adminMargin: number;
+    holidayName: string;
+    holidayText: string;
+    holidayActive: boolean;
+    holidayBannerText: string;
+    discountPercent: number;
+    maintenanceMode: boolean;
+    userCanOrder: boolean;
+    marqueeText: string;
+    topServicesIds: string;
+    botUsername: string;
+    brandPrimaryColor: string;
+    brandSecondaryColor: string;
+    customization: AppCustomization;
+    resellerName: string;
+    resellerNameExplicit: boolean;
+    recommendedIds: number[];
+}
+
+// One place that turns a settings payload (cached or fresh) into app state.
+// Customization/brand come only from this reseller's returned settings;
+// anything missing falls back to this reseller's starting template.
+export function resolveSettingsData(settingsData: any): ResolvedSettings {
+    const appearance = resolveAppearance(settingsData);
+    const resellerName = resolveResellerName(settingsData);
+    const topServicesIds = typeof settingsData?.topServicesIds === 'string' ? settingsData.topServicesIds : '';
+    const marqueeText = settingsData?.marqueeText || (IS_DEFAULT_RESELLER ? 'Welcome to Primora SMM!' : `Welcome to ${resellerName.name}!`);
+
+    // Holiday promo: the backend signals activation with holidayName +
+    // discountPercent (marquee/news text may stay at the welcome message), so
+    // the banner text is composed here from the holiday fields themselves.
+    // Deactivation (empty name/text, discount cleared) resolves to inactive
+    // and the ticker falls back to the normal news/marquee text.
+    const holidayName = String(settingsData?.holidayName || settingsData?.holiday_name || '').trim();
+    const holidayText = String(
+        settingsData?.holidayText || settingsData?.holiday_text ||
+        settingsData?.holidayMessage || settingsData?.bannerText ||
+        settingsData?.promoText || ''
+    ).trim();
+    const rawDiscount = Number(settingsData?.discountPercent ?? settingsData?.discount_percent ?? 0);
+    const discountPercent = Number.isFinite(rawDiscount)
+        ? Math.max(0, Math.min(100, rawDiscount)) : 0;
+    const explicitActive = settingsData?.holidayActive ?? settingsData?.holiday_active ?? settingsData?.isHolidayActive;
+    const holidayActive = appearance.customization.features.holidayPromo !== false &&
+        explicitActive !== false &&
+        (explicitActive === true || !!holidayName || !!holidayText);
+    const discountLabel = discountPercent > 0
+        ? `${Number.isInteger(discountPercent) ? discountPercent : discountPercent.toFixed(1).replace(/\.0$/, '')}% OFF`
+        : '';
+    let holidayBannerText = '';
+    if (holidayActive) {
+        const parts: string[] = [];
+        if (holidayName && !holidayText.includes(holidayName)) parts.push(holidayName);
+        if (holidayText) parts.push(holidayText);
+        if (discountLabel && !parts.join(' ').includes('%')) parts.push(discountLabel);
+        holidayBannerText = parts.join(' — ') || marqueeText;
+        // A marquee already written for this holiday wins if it says more.
+        if ((holidayName && marqueeText.includes(holidayName)) ||
+            (discountPercent > 0 && marqueeText.includes(`${discountPercent}%`))) {
+            if (marqueeText.length > holidayBannerText.length) holidayBannerText = marqueeText;
+        }
+    }
+
+    return {
+        rateMultiplier: typeof settingsData?.resellerMultiplier === 'number'
+            ? settingsData.resellerMultiplier
+            : (typeof settingsData?.rateMultiplier === 'number' ? settingsData.rateMultiplier : 200),
+        adminMargin: typeof settingsData?.adminMargin === 'number'
+            ? settingsData.adminMargin
+            : (typeof settingsData?.profitMargin === 'number' ? settingsData.profitMargin : 90),
+        holidayName,
+        holidayText,
+        holidayActive,
+        holidayBannerText,
+        discountPercent,
+        maintenanceMode: settingsData?.maintenanceMode || false,
+        userCanOrder: settingsData?.userCanOrder !== false,
+        marqueeText,
+        topServicesIds,
+        botUsername: settingsData?.botUsername || (IS_DEFAULT_RESELLER ? 'Primora444_bot' : ''),
+        brandPrimaryColor: appearance.brandPrimaryColor,
+        brandSecondaryColor: appearance.brandSecondaryColor,
+        customization: appearance.customization,
+        resellerName: resellerName.name,
+        resellerNameExplicit: resellerName.explicit,
+        recommendedIds: topServicesIds
+            ? topServicesIds.split(',').map((x: string) => parseInt(x.trim(), 10)).filter((n: number) => !isNaN(n))
+            : [],
+    };
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -173,19 +280,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const [isSyncingDeposits, setIsSyncingDeposits] = useState(false);
     const [isSyncingAlerts, setIsSyncingAlerts] = useState(false);
 
-    const [settings, _setSettings] = useState({
-        rateMultiplier: 200,
-        adminMargin: 90,
-        holidayName: '',
-        maintenanceMode: false,
-        userCanOrder: true,
-        marqueeText: 'Welcome to Primora SMM!',
-        topServicesIds: '',
-        botUsername: 'Primora444_bot',
-        brandPrimaryColor: DEFAULT_BRAND_PRIMARY,
-        brandSecondaryColor: DEFAULT_BRAND_SECONDARY,
-        customization: DEFAULT_CUSTOMIZATION,
-    });
+    // Start from this reseller's template so the first paint already has the
+    // right colors/layout; saved backend settings replace it when they load.
+    const [settings, _setSettings] = useState<ResolvedSettings>(() => resolveSettingsData(null));
+    const settingsRef = useRef<ResolvedSettings>(settings);
+    const applyResolvedSettings = useCallback((resolved: ResolvedSettings) => {
+        settingsRef.current = resolved;
+        _setSettings(resolved);
+        applyBrandColors(resolved.brandPrimaryColor, resolved.brandSecondaryColor);
+        setRecommendedIds(resolved.recommendedIds);
+    }, []);
+
+    useEffect(() => {
+        applyBrandColors(DEFAULT_BRAND_PRIMARY, DEFAULT_BRAND_SECONDARY);
+    }, []);
+
+    // Rename the document title only for a non-default reseller with an
+    // explicitly configured name. Primora444's title is never renamed.
+    useEffect(() => {
+        if (!IS_DEFAULT_RESELLER && settings.resellerNameExplicit && settings.resellerName) {
+            document.title = settings.resellerName;
+        }
+    }, [settings.resellerName, settings.resellerNameExplicit]);
+
+    const queryClient = useQueryClient();
 
     const refreshServices = useCallback(async () => {
         setIsSyncingServices(true);
@@ -215,7 +333,74 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
     }, []);
 
-    const queryClient = useQueryClient();
+    // Force-fresh settings (cache-busted, per-reseller) so holiday
+    // activation/deactivation, marquee, discount and customization changes
+    // show on reopen/focus instead of waiting out the settings cache.
+    // Deduped and lightly throttled; a pricing-relevant change also forces a
+    // services refresh so displayed ETB prices match the new discount.
+    const settingsRefreshInFlightRef = useRef<Promise<ResolvedSettings> | null>(null);
+    const lastSettingsRefreshAtRef = useRef(0);
+    const refreshSettings = useCallback(async (options?: { refreshServicesOnPricingChange?: boolean }): Promise<ResolvedSettings> => {
+        if (settingsRefreshInFlightRef.current) return settingsRefreshInFlightRef.current;
+        const now = Date.now();
+        if (now - lastSettingsRefreshAtRef.current < 2000) return settingsRef.current;
+        lastSettingsRefreshAtRef.current = now;
+        const task = (async () => {
+            const previous = settingsRef.current;
+            const settingsData = await api.getSettings(false, true);
+            const resolved = resolveSettingsData(settingsData);
+            applyResolvedSettings(resolved);
+            const pricingChanged =
+                previous.holidayActive !== resolved.holidayActive ||
+                previous.holidayName !== resolved.holidayName ||
+                previous.discountPercent !== resolved.discountPercent ||
+                previous.rateMultiplier !== resolved.rateMultiplier;
+            if (pricingChanged) {
+                queryClient.invalidateQueries({ queryKey: ['services'] });
+                if (options?.refreshServicesOnPricingChange !== false) {
+                    void refreshServices();
+                }
+            }
+            return resolved;
+        })();
+        settingsRefreshInFlightRef.current = task;
+        try {
+            return await task;
+        } catch (err) {
+            console.error('Failed to refresh settings:', err);
+            return settingsRef.current;
+        } finally {
+            if (settingsRefreshInFlightRef.current === task) {
+                settingsRefreshInFlightRef.current = null;
+            }
+        }
+    }, [applyResolvedSettings, queryClient, refreshServices]);
+
+    // Reopen/focus/visibility/online + a 60s visible-only interval keep
+    // settings (especially holiday state) current in a kept-alive Mini App.
+    useEffect(() => {
+        const refresh = () => { void refreshSettings(); };
+        const onVisibility = () => {
+            if (document.visibilityState === 'visible') refresh();
+        };
+        const interval = setInterval(() => {
+            if (document.visibilityState === 'visible') refresh();
+        }, 60 * 1000);
+        document.addEventListener('visibilitychange', onVisibility);
+        window.addEventListener('focus', refresh);
+        window.addEventListener('pageshow', refresh);
+        window.addEventListener('online', refresh);
+        const twa = (window as any).Telegram?.WebApp;
+        try { twa?.onEvent?.('activated', refresh); } catch (e) {}
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', onVisibility);
+            window.removeEventListener('focus', refresh);
+            window.removeEventListener('pageshow', refresh);
+            window.removeEventListener('online', refresh);
+            try { twa?.offEvent?.('activated', refresh); } catch (e) {}
+        };
+    }, [refreshSettings]);
 
     // Use React Query for orders - Single Source of Truth
     const { data: qOrders = [], refetch: refreshOrders, isFetching: isSyncingOrders } = useQuery<Order[]>({
@@ -273,7 +458,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
             // Phase 1: Instant Display (0ms latency from localStorage)
             try {
-                const cachedServices = localStorage.getItem('primora_services_cache');
+                const cachedServices = localStorage.getItem(api.SERVICES_CACHE_KEY);
                 if (cachedServices) {
                     const parsed = JSON.parse(cachedServices);
                     if (Array.isArray(parsed) && parsed.length > 0) {
@@ -295,38 +480,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
                         hasCachedServices = true;
                     }
                 }
-                const cachedSettings = localStorage.getItem('primora_settings_cache');
+                const cachedSettings = api.readCachedSettings();
                 if (cachedSettings) {
-                    const settingsData = JSON.parse(cachedSettings);
-                    if (settingsData) {
-                        const parsedAdminMargin = typeof settingsData.adminMargin === 'number' 
-                            ? settingsData.adminMargin 
-                            : (typeof settingsData.profitMargin === 'number' ? settingsData.profitMargin : 90);
-                        const parsedRateMultiplier = typeof settingsData.resellerMultiplier === 'number'
-                            ? settingsData.resellerMultiplier
-                            : (typeof settingsData.rateMultiplier === 'number' ? settingsData.rateMultiplier : 200);
-                        _setSettings({
-                            rateMultiplier: parsedRateMultiplier,
-                            adminMargin: parsedAdminMargin,
-                            holidayName: settingsData.holidayName || '',
-                            maintenanceMode: settingsData.maintenanceMode || false,
-                            userCanOrder: settingsData.userCanOrder !== false,
-                            marqueeText: settingsData.marqueeText || 'Welcome to Primora SMM!',
-                            topServicesIds: settingsData.topServicesIds || '',
-                            botUsername: settingsData.botUsername || 'Primora444_bot',
-                            brandPrimaryColor: normalizeBrandColor(settingsData.brandPrimaryColor || settingsData.brand_primary_color, DEFAULT_BRAND_PRIMARY),
-                            brandSecondaryColor: normalizeBrandColor(settingsData.brandSecondaryColor || settingsData.brand_secondary_color, DEFAULT_BRAND_SECONDARY),
-                            customization: normalizeCustomization(settingsData.customization),
-                        });
-                        applyBrandColors(settingsData.brandPrimaryColor || settingsData.brand_primary_color, settingsData.brandSecondaryColor || settingsData.brand_secondary_color);
-                        if (settingsData.topServicesIds) {
-                            const parsedIds = settingsData.topServicesIds
-                                .split(',')
-                                .map((s: string) => parseInt(s.trim(), 10))
-                                .filter((n: number) => !isNaN(n));
-                            setRecommendedIds(parsedIds);
-                        }
-                    }
+                    // Instant paint only: fresh settings below replace this
+                    // immediately, so a stale holiday/marquee never sticks.
+                    applyResolvedSettings(resolveSettingsData(cachedSettings));
                 }
             } catch (e) { }
 
@@ -336,6 +494,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
             } else {
                 setIsLoading(false);
             }
+
+            // Fresh settings first, in parallel: holiday activation or
+            // deactivation must not wait for auth/services on reopen.
+            const settingsBeforeRefresh = settingsRef.current;
+            const freshSettingsPromise = refreshSettings({ refreshServicesOnPricingChange: false });
 
             // Phase 2 & 3: Background Real-Time Data Pipeline
             try {
@@ -354,7 +517,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 await Promise.allSettled([
                     (async () => {
                         try {
-                            const servicesData = await api.getServices(true, false);
+                            const freshSettings = await freshSettingsPromise;
+                            const pricingChanged =
+                                settingsBeforeRefresh.holidayActive !== freshSettings.holidayActive ||
+                                settingsBeforeRefresh.discountPercent !== freshSettings.discountPercent ||
+                                settingsBeforeRefresh.rateMultiplier !== freshSettings.rateMultiplier;
+                            const servicesData = (freshSettings.holidayActive || pricingChanged)
+                                ? await api.getServices(false, true)
+                                : await api.getServices(true, false);
                             const transformed: Service[] = servicesData.map((s: any) => ({
                                 id: s.service || s.id,
                                 category: s.category,
@@ -378,48 +548,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
                         }
                     })(),
 
-                    (async () => {
-                        try {
-                            const settingsData = await api.getSettings(true, false);
-                            const oldMultiplier = settings.rateMultiplier;
-                            const parsedAdminMargin = typeof settingsData.adminMargin === 'number' 
-                                ? settingsData.adminMargin 
-                                : (typeof (settingsData as any).profitMargin === 'number' ? (settingsData as any).profitMargin : 90);
-                            const parsedRateMultiplier = typeof settingsData.resellerMultiplier === 'number'
-                                ? settingsData.resellerMultiplier
-                                : (typeof settingsData.rateMultiplier === 'number' ? settingsData.rateMultiplier : 200);
-                            _setSettings({
-                                rateMultiplier: parsedRateMultiplier,
-                                adminMargin: parsedAdminMargin,
-                                holidayName: settingsData.holidayName || '',
-                                maintenanceMode: settingsData.maintenanceMode || false,
-                                userCanOrder: settingsData.userCanOrder !== false,
-                                marqueeText: settingsData.marqueeText || 'Welcome to Primora SMM!',
-                                topServicesIds: settingsData.topServicesIds || '',
-                                botUsername: settingsData.botUsername || 'Primora444_bot',
-                                brandPrimaryColor: normalizeBrandColor(settingsData.brandPrimaryColor || settingsData.brand_primary_color, DEFAULT_BRAND_PRIMARY),
-                                brandSecondaryColor: normalizeBrandColor(settingsData.brandSecondaryColor || settingsData.brand_secondary_color, DEFAULT_BRAND_SECONDARY),
-                                customization: normalizeCustomization(settingsData.customization),
-                            });
-                            applyBrandColors(settingsData.brandPrimaryColor || settingsData.brand_primary_color, settingsData.brandSecondaryColor || settingsData.brand_secondary_color);
-
-                            if (oldMultiplier !== settingsData.rateMultiplier) {
-                                queryClient.invalidateQueries({ queryKey: ['services'] });
-                            }
-
-                            if (settingsData.topServicesIds) {
-                                const parsedIds = settingsData.topServicesIds
-                                    .split(',')
-                                    .map(s => parseInt(s.trim(), 10))
-                                    .filter(n => !isNaN(n));
-                                setRecommendedIds(parsedIds);
-                            } else {
-                                setRecommendedIds([]);
-                            }
-                        } catch (err) {
-                            console.error('Failed to load settings:', err);
-                        }
-                    })()
                 ]);
                 setIsSyncingServices(false);
 
@@ -433,7 +561,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             }
         };
         loadData();
-    }, [refreshServices, refreshDeposits, refreshOrders]);
+    }, [refreshServices, refreshSettings, applyResolvedSettings, refreshDeposits, refreshOrders]);
 
     const setBalance = useCallback((balance: number) => {
         setUser(prev => {
@@ -690,12 +818,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
         rateMultiplier: settings.rateMultiplier,
         adminMargin: (settings as any).adminMargin || settings.rateMultiplier || 1,
         holidayName: settings.holidayName,
+        holidayText: settings.holidayText,
+        holidayActive: settings.holidayActive,
+        holidayBannerText: settings.holidayBannerText,
+        discountPercent: settings.discountPercent,
         maintenanceMode: settings.maintenanceMode,
         userCanOrder: settings.userCanOrder,
         marqueeText: settings.marqueeText,
         brandPrimaryColor: settings.brandPrimaryColor,
         brandSecondaryColor: settings.brandSecondaryColor,
         customization: settings.customization,
+        resellerId: RESELLER_ID,
+        resellerName: settings.resellerName,
+        resellerTemplateId: RESELLER_TEMPLATE.id,
         botUsername: settings.botUsername,
         activeTab,
         toasts,
@@ -720,6 +855,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         showToast,
         removeToast,
         refreshServices,
+        refreshSettings: async () => { await refreshSettings(); },
         refreshOrders: async () => { await refreshOrders(); },
         refreshDeposits,
         refreshAlerts,
@@ -729,7 +865,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         settings, activeTab, toasts, isLoading, unreadAlerts,
         isSyncingBalance, isSyncingServices, isSyncingOrders, isSyncingDeposits, isSyncingAlerts,
         handleSetActiveTab, handleSetSelectedPlatform, handleSetSelectedService,
-        showToast, removeToast, refreshServices, refreshOrders, refreshDeposits, refreshAlerts, setBalance
+        showToast, removeToast, refreshServices, refreshSettings, refreshOrders, refreshDeposits, refreshAlerts, setBalance
     ]);
 
     return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

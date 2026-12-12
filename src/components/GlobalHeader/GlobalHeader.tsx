@@ -11,7 +11,10 @@ interface Props {
 
 export function GlobalHeader({ onSearchClick, onNotificationClick, block }: Props) {
     const bc = block?.colors;
-    const { user, unreadAlerts, setActiveTab, isSyncingBalance, customization } = useApp();
+    const { user, unreadAlerts, setActiveTab, isSyncingBalance, customization, resellerId, resellerName } = useApp();
+    // Header name is the user's; only the no-user fallback is the reseller's
+    // (Primora stays 'Primora' — the Primora444 bot/title is not renamed).
+    const fallbackName = resellerId === 'primore' ? 'Primora' : resellerName;
     const profileButton = customization.profileButton;
     const handleProfileButton = () => {
         if (profileButton.action === 'url' && profileButton.url) { window.open(profileButton.url, '_blank'); return; }
@@ -27,16 +30,16 @@ export function GlobalHeader({ onSearchClick, onNotificationClick, block }: Prop
             <div className="global-header__left">
                 <div className="global-header__avatar-wrapper">
                     <div className="global-header__avatar-shield" />
-                    <Avatar 
-                        size={48} 
-                        src={user?.photo_url} 
-                        acronym={user?.first_name ? user.first_name[0] : 'P'} 
+                    <Avatar
+                        size={48}
+                        src={user?.photo_url}
+                        acronym={user?.first_name ? user.first_name[0] : (fallbackName[0] || 'P')}
                         style={{ border: '2px solid rgba(212, 175, 55, 0.6)' }}
                     />
                 </div>
                 <div className="global-header__info">
                     <div className="global-header__name-row">
-                        <span className="global-header__name" style={bc?.text ? { color: bc.text } : undefined}>{user?.first_name || 'Primora'}</span>
+                        <span className="global-header__name" style={bc?.text ? { color: bc.text } : undefined}>{user?.first_name || fallbackName}</span>
 {user?.phone_verified && (
                         <span className="global-header__verified-badge" title="Phone verified">
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#080d19" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">

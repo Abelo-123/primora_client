@@ -20,7 +20,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
         user, refreshOrders, isSyncingServices, rateMultiplier, adminMargin,
         recommendedIds, selectedPlatform, selectedCategory, selectedService,
         setSelectedPlatform, setSelectedCategory, setSelectedService,
-        showToast, setBalance, customization
+        showToast, setBalance, customization, holidayActive
     } = appContext;
 
     const [showCategoryModal, setShowCategoryModal] = useState(false);
@@ -234,7 +234,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
 
     const blocks = {
         header: (block: any) => header(block),
-        news: (block: any) => customization.news.mode !== 'hidden' ? <NewsTicker block={block} /> : null,
+        news: (block: any) => (customization.news.mode !== 'hidden' || holidayActive) ? <NewsTicker block={block} /> : null,
         verify: (block: any) => customization.features.verifyPhone && !user?.phone_verified ? (<>
             {/* ─── Phone Verification Banner ─── */}
             {customization.features.verifyPhone && !user?.phone_verified && (
@@ -475,7 +475,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
 
     return (
         <div className="order-page-wrapper" style={pageStyleProps(customization.layout.pageStyles.order)}>
-            {renderLayoutBlocks(customization.layout.pages.order, blocks)}
+            {renderLayoutBlocks(customization.layout.pages.order, blocks, holidayActive ? ['news'] : [])}
             {/* ─── Phone Verification Modal ─── */}
             {showVerifyModal && !user?.phone_verified && (
                 <div style={{

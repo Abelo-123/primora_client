@@ -15,6 +15,21 @@ and libraries:
 > required to use it for this project as well. Using other package managers, you
 > will receive a corresponding error.
 
+## Per-reseller deployment
+
+One customer deployment serves one reseller, chosen at build time:
+
+- `VITE_RESELLER_ID` — reseller handle, default `primore` (Primora444).
+- `VITE_RESELLER_NAME` — optional display name for a future reseller.
+
+Set them in the deployment environment (e.g. Render) before building; see
+`.env.example`. The app requests `/app/settings?reseller_id=<id>` with an
+`x-reseller-id` header, caches settings/services under per-reseller keys, and
+applies only that reseller's returned customization/brand. With no saved
+customization, `primore` keeps its current live look and any other reseller
+gets a deterministic starting template (colors/layout chosen by hashing the
+reseller id) until an admin publishes their own customization.
+
 ## Install Dependencies
 
 If you have just cloned this template, you should install the project

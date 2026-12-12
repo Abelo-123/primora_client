@@ -184,12 +184,14 @@ function normalizeBlock(raw: any, def: LayoutBlockData | null): LayoutBlockData 
     margin: clamp(raw.margin, 0, 64, base.margin),
     radius: clamp(raw.radius ?? raw.borderRadius, 0, 64, base.radius),
     align: ['left', 'center', 'right', 'stretch'].includes(raw.align) ? raw.align : base.align,
+    // A color the stored config omits keeps the base (template) color; an
+    // explicitly stored '' still clears it.
     colors: {
-      text: validColor(c.text ?? raw.textColor),
-      bg: validColor(c.bg ?? c.background ?? raw.bgColor),
-      border: validColor(c.border ?? raw.borderColor),
-      accent: validColor(c.accent ?? raw.accentColor),
-      icon: validColor(c.icon ?? raw.iconColor),
+      text: (c.text ?? raw.textColor) == null ? base.colors.text : validColor(c.text ?? raw.textColor),
+      bg: (c.bg ?? c.background ?? raw.bgColor) == null ? base.colors.bg : validColor(c.bg ?? c.background ?? raw.bgColor),
+      border: (c.border ?? raw.borderColor) == null ? base.colors.border : validColor(c.border ?? raw.borderColor),
+      accent: (c.accent ?? raw.accentColor) == null ? base.colors.accent : validColor(c.accent ?? raw.accentColor),
+      icon: (c.icon ?? raw.iconColor) == null ? base.colors.icon : validColor(c.icon ?? raw.iconColor),
     },
   };
 }
@@ -198,8 +200,8 @@ const BUILDER_DEFAULT_LABELS: Record<string, string> = {
   news: 'News', verify: 'Verify Phone', orderForm: 'Order Form', balance: 'Balance',
   amount: 'Amount', depositButton: 'Deposit Button', depositHistory: 'Deposit History',
 };
-function normalizePageBlocks(rawList: any, page: PageId, labelOverrides: Record<string, Partial<LayoutBlockData>>): LayoutBlockData[] {
-  const defaults = DEFAULT_PAGE_BLOCKS[page].map(b =>
+function normalizePageBlocks(rawList: any, page: PageId, labelOverrides: Record<string, Partial<LayoutBlockData>>, baseBlocks: LayoutBlockData[] = DEFAULT_PAGE_BLOCKS[page]): LayoutBlockData[] {
+  const defaults = baseBlocks.map(b =>
     labelOverrides[b.id] ? { ...b, ...labelOverrides[b.id] } : b);
   if (!Array.isArray(rawList) || !rawList.length) return defaults;
   // Backend block ids are page-prefixed ('order-header'); type is canonical.
@@ -225,20 +227,25 @@ function normalizePageBlocks(rawList: any, page: PageId, labelOverrides: Record<
   return out;
 }
 
-function normalizePageStyle(raw: any): PageStyle {
-  const d = defaultPageStyle();
-  if (!raw || typeof raw !== 'object') return d;
+function normalizePageStyle(raw: any, base: PageStyle = defaultPageStyle()): PageStyle {
+  if (!raw || typeof raw !== 'object') return { ...base };
+  const bg = raw.bg ?? raw.background ?? raw.bgColor;
+  const text = raw.text ?? raw.textColor;
   return {
-    bg: validColor(raw.bg ?? raw.background ?? raw.bgColor),
-    text: validColor(raw.text ?? raw.textColor),
-    padding: clamp(raw.padding, 0, 48, d.padding),
-    gap: clamp(raw.gap, 0, 48, d.gap),
+    bg: bg == null ? base.bg : validColor(bg),
+    text: text == null ? base.text : validColor(text),
+    padding: clamp(raw.padding, 0, 48, base.padding),
+    gap: clamp(raw.gap, 0, 48, base.gap),
   };
 }
 
-export function normalizeCustomization(input: any): AppCustomization {
-  const d = DEFAULT_CUSTOMIZATION;
-  if (!input || typeof input !== 'object') return d;
+// `base` is the reseller's starting template: a published config overrides it
+// field by field, and anything the config omits keeps the template value
+// instead of snapping back to the Primora defaults. With no base this behaves
+// exactly as before (DEFAULT_CUSTOMIZATION).
+export function normalizeCustomization(input: any, base: AppCustomization = DEFAULT_CUSTOMIZATION): AppCustomization {
+  const d = base;
+  if (!input || typeof input !== 'object') return JSON.parse(JSON.stringify(d)) as AppCustomization;
   const mergeList = (list: any, defaults: any[], forceVisibleId?: string) => {
     if (!Array.isArray(list) || !list.length) return defaults;
     const known = new Map(defaults.map((x: any) => [x.id, x]));
@@ -259,15 +266,15 @@ export function normalizeCustomization(input: any): AppCustomization {
   };
 
   const news = {
-    mode: ['scrolling', 'static', 'hidden'].includes(input.news?.mode) ? input.news.mode : 'scrolling',
-    label: String(input.news?.label || 'NEWS').slice(0, 16),
-    text: String(input.news?.text || '').slice(0, 300),
-    speed: Math.max(5, Math.min(60, Number(input.news?.speed) || 18)),
+    mode: ['scrolling', 'static', 'hidden'].includes(input.news?.mode) ? input.news.mode : d.news.mode,
+    label: String(input.news?.label || d.news.label).slice(0, 16),
+    text: String(input.news?.text || d.news.text).slice(0, 300),
+    speed: Math.max(5, Math.min(60, Number(input.news?.speed) || d.news.speed)),
   };
   const invite = {
-    enabled: input.invite?.enabled !== false,
-    label: String(input.invite?.label || 'Invite Friends').slice(0, 60),
-    rewardText: String(input.invite?.rewardText || '').slice(0, 200),
+    enabled: input.invite?.enabled == null ? d.invite.enabled : input.invite.enabled !== false,
+    label: String(input.invite?.label || d.invite.label).slice(0, 60),
+    rewardText: String(input.invite?.rewardText || d.invite.rewardText).slice(0, 200),
   };
 
   // Layout may arrive as layout.pages[page] = blocks[] or {blocks, style},
@@ -286,8 +293,8 @@ export function normalizeCustomization(input: any): AppCustomization {
   for (const page of ['order', 'history', 'deposit', 'more'] as PageId[]) {
     const entry = pagesIn[page];
     const list = Array.isArray(entry) ? entry : entry?.blocks;
-    pages[page] = normalizePageBlocks(list, page, overrides[page]);
-    pageStyles[page] = normalizePageStyle(stylesIn[page] || entry?.style || entry?.pageStyle);
+    pages[page] = normalizePageBlocks(list, page, overrides[page], d.layout.pages[page]);
+    pageStyles[page] = normalizePageStyle(stylesIn[page] || entry?.style || entry?.pageStyle, d.layout.pageStyles[page]);
   }
 
   return {
@@ -306,11 +313,11 @@ export function normalizeCustomization(input: any): AppCustomization {
     })),
     news,
     profileButton: {
-      visible: input.profileButton?.visible !== false,
+      visible: input.profileButton?.visible == null ? d.profileButton.visible : input.profileButton.visible !== false,
       label: String(input.profileButton?.label || d.profileButton.label).slice(0, 40),
-      action: String(input.profileButton?.action || 'deposit').slice(0, 40),
-      url: safeHttpsUrl(input.profileButton?.url),
-      icon: String(input.profileButton?.icon || 'plus').slice(0, 24),
+      action: String(input.profileButton?.action || d.profileButton.action).slice(0, 40),
+      url: input.profileButton?.url == null ? d.profileButton.url : safeHttpsUrl(input.profileButton.url),
+      icon: String(input.profileButton?.icon || d.profileButton.icon).slice(0, 24),
     },
     invite,
     features: { ...d.features, ...(input.features || {}) },
