@@ -18,6 +18,7 @@ import {
 import { hapticSelection } from '../helpers/telegram';
 import { NotificationPanel } from './NotificationPanel/NotificationPanel';
 import { borderOn, cardOn, ensureContrast, isLightColor, mutedOn, readableOn } from '../contrast';
+import { shapeCssVars } from '../customization';
 
 import { OrderPage } from '../pages/OrderPage/OrderPage';
 import { HistoryPage } from '../pages/HistoryPage/HistoryPage';
@@ -221,6 +222,7 @@ function ThemedRoot() {
     // dark/light theme instead of hardcoded dark blue.
     const root = document.documentElement;
     const vars: Record<string,string> = {
+      ...shapeCssVars(customization.shapes),
       '--modal-bg': pageBg, '--modal-text': pageText, '--modal-muted': mutedOn(pageBg),
       '--modal-card': modalCard, '--modal-card-text': modalCardText,
       '--modal-card-muted': mutedOn(modalCard), '--modal-border': borderOn(pageBg),
@@ -245,7 +247,7 @@ function ThemedRoot() {
       m.setHeaderColor(pageBg);
       m.setTheme(effectiveTheme);
     });
-  }, [effectiveTheme, pageBg, pageText, modalCard, modalCardText]);
+  }, [effectiveTheme, pageBg, pageText, modalCard, modalCardText, customization.shapes]);
   return (
     <AppRoot
       appearance={effectiveTheme}
