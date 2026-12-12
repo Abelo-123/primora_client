@@ -64,6 +64,8 @@ export interface AppCustomization {
   layout: {
     pages: Record<PageId, LayoutBlockData[]>;
     pageStyles: Record<PageId, PageStyle>;
+    /** True only after admin explicitly reorders Order blocks. */
+    orderCustomized: boolean;
   };
 }
 
@@ -206,6 +208,7 @@ export const DEFAULT_CUSTOMIZATION: AppCustomization = {
   layout: {
     pages: DEFAULT_PAGE_BLOCKS,
     pageStyles: { order: defaultPageStyle(), history: defaultPageStyle(), deposit: defaultPageStyle(), more: defaultPageStyle() },
+    orderCustomized: false,
   },
 };
 
@@ -273,6 +276,18 @@ function normalizePageBlocks(rawList: any, page: PageId, labelOverrides: Record<
   // Never lose a functional block the admin config omitted.
   for (const def of defaults) if (!seen.has(def.id)) out.push(def);
   return out;
+}
+
+const DEFAULT_ORDER_TYPES = ['header', 'news', 'verify', 'socials', 'category', 'service', 'orderForm', 'topServices'];
+/** Template/default layouts always put socials before Category/Service.
+ *  Only an explicit admin reorder (orderCustomized) may change that. Custom
+ *  blocks keep their slots; functional blocks fill theirs canonically. */
+function canonicalOrderBlocks(blocks: LayoutBlockData[]): LayoutBlockData[] {
+  const functional = DEFAULT_ORDER_TYPES
+    .map(type => blocks.find(b => b.type === type))
+    .filter(Boolean) as LayoutBlockData[];
+  let i = 0;
+  return blocks.map(b => DEFAULT_ORDER_TYPES.includes(b.type) ? functional[i++] : b);
 }
 
 function normalizePageStyle(raw: any, base: PageStyle = defaultPageStyle()): PageStyle {
@@ -403,6 +418,8 @@ function normalizeCustomizationCore(input: any, base: AppCustomization = DEFAULT
     pages[page] = normalizePageBlocks(list, page, overrides[page], d.layout.pages[page]);
     pageStyles[page] = normalizePageStyle(stylesIn[page] || entry?.style || entry?.pageStyle, d.layout.pageStyles[page]);
   }
+  const orderCustomized = layoutIn.orderCustomized === true;
+  if (!orderCustomized) pages.order = canonicalOrderBlocks(pages.order);
 
   return {
     version: 3,
@@ -429,7 +446,7 @@ function normalizeCustomizationCore(input: any, base: AppCustomization = DEFAULT
     header: normalizeHeader(input.header, d.header),
     invite,
     features: { ...d.features, ...(input.features || {}) },
-    layout: { pages, pageStyles },
+    layout: { pages, pageStyles, orderCustomized },
   };
 }
 
