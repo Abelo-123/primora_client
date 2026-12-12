@@ -11,6 +11,9 @@ export interface TabCustom {
   font: number; height: number;
 }
 export type PageId = 'order' | 'history' | 'deposit' | 'more';
+export const NEWS_MODES = ['scrolling','static','fade','typewriter','pulse','card','minimal','disabled'] as const;
+export type NewsMode = typeof NEWS_MODES[number];
+export const normalizeNewsMode = (v:any, fb:NewsMode='scrolling'):NewsMode => v==='hidden' ? 'disabled' : (NEWS_MODES.includes(v) ? v : fb);
 
 export const SHAPE_KINDS = ['circle','hexagon','square','rounded','pill','diamond','squircle','blob','arch'] as const;
 export type ShapeKind = typeof SHAPE_KINDS[number];
@@ -86,7 +89,7 @@ export interface AppCustomization {
   appearance?: { mode: ThemePreference; dark: ThemeVariant; light: ThemeVariant };
   socials: SocialCustom[];
   tabs: TabCustom[];
-  news: { mode: 'scrolling' | 'static' | 'hidden'; label: string; text: string; speed: number };
+  news: { mode: NewsMode; label: string; text: string; speed: number };
   profileButton: { visible: boolean; label: string; action: string; url: string; icon: string };
   header: HeaderCustom;
   invite: { enabled: boolean; label: string; rewardText: string };
@@ -422,7 +425,7 @@ function normalizeCustomizationCore(input: any, base: AppCustomization = DEFAULT
   };
 
   const news = {
-    mode: ['scrolling', 'static', 'hidden'].includes(input.news?.mode) ? input.news.mode : d.news.mode,
+    mode: normalizeNewsMode(input.news?.mode, d.news.mode),
     label: String(input.news?.label || d.news.label).slice(0, 16),
     text: String(input.news?.text || d.news.text).slice(0, 300),
     speed: Math.max(5, Math.min(60, Number(input.news?.speed) || d.news.speed)),
