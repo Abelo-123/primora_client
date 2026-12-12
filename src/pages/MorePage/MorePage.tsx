@@ -605,10 +605,10 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
             </Section>
         ) : null,
         settings: (block: any) => simpleRow(block, 'Telegram theme colors', () => setShowColorsModal(true)),
-        theme: (block: any) => simpleRow(block, `${effectiveTheme === 'dark' ? 'Dark' : 'Light'} · ${themePreference === 'system' ? 'Auto (Telegram/device)' : themePreference}`, () => {
-            const next = themePreference === 'system' ? 'dark' : themePreference === 'dark' ? 'light' : 'system';
+        theme: (block: any) => simpleRow(block, `${effectiveTheme === 'dark' ? 'Black' : 'Light'} · ${themePreference === 'system' ? 'Auto (Telegram)' : themePreference === 'dark' ? 'Black' : 'Light'}`, () => {
+            const next = themePreference === 'system' ? 'light' : themePreference === 'light' ? 'dark' : 'system';
             setThemePreference(next);
-            showToast('info', `Theme: ${next === 'system' ? 'Auto' : next}`);
+            showToast('info', `Theme: ${next === 'system' ? 'Auto (Telegram)' : next === 'dark' ? 'Black' : 'Light'}`);
         }),
         language: (block: any) => simpleRow(block, languagePref === 'am' ? 'አማርኛ' : 'English', () => {
             const next = languagePref === 'am' ? 'en' : 'am';
