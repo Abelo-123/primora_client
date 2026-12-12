@@ -225,97 +225,83 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
             )}
 
             </>) : null,
-        orders: () => (<>
-            <div className="history-table-wrapper">
+        orders: () => {
+            const tpl = customization.historyTemplate || 'table';
+            const copyId = (order: any) => {
+                navigator.clipboard.writeText(order.api_order_id.toString());
+                showToast('success', 'ID copied!'); hapticImpact('light');
+            };
+            const card = (order: any) => {
+                const status = normalizeStatus(order.status);
+                const cancellable = status === 'pending' || status === 'processing';
+                return (
+                    <article className="history-card" key={order.id}>
+                        <div className="history-card__top">
+                            <span className="history-card__id" onClick={() => copyId(order)}>#{order.api_order_id} ⧉</span>
+                            <span className={`status-badge status-${status}`}>{status.toUpperCase()}</span>
+                        </div>
+                        <div className="history-card__service">#{order.service_id} {order.service_name}</div>
+                        <TruncatedLink link={order.link} />
+                        {(tpl === 'detailed' || tpl === 'cards' || tpl === 'classic') && order.custom_fields?.length > 0 && (
+                            <div className="history-card__meta">{order.custom_fields.map((cf: any, i: number) => (
+                                <span key={i}><b>{cf.type}:</b> {cf.value}</span>))}</div>
+                        )}
+                        <div className="history-card__meta">
+                            <span>Qty {order.quantity}</span><span>Start {order.start_count || 0}</span>
+                            <span>Remains {order.remains || 0}</span>
+                            <span>{new Date(order.created_at).toLocaleDateString('en-GB')}</span>
+                            <span className="history-card__charge">{Number(order.charge || 0).toFixed(4)} ETB</span>
+                            {cancellable && <button className="cancel-btn" onClick={() => handleCancelOrder(order.api_order_id)}>Cancel</button>}
+                        </div>
+                    </article>
+                );
+            };
+            const grouped = tpl === 'grouped' ? filtered.reduce((acc: Record<string, any[]>, o: any) => {
+                const day = new Date(o.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                (acc[day] ||= []).push(o); return acc;
+            }, {}) : null;
+            return (<>
+            <div className={`history-table-wrapper history-variant--${tpl}`}>
                 {isSyncingOrders && filtered.length === 0 ? (
-                    <div style={{ padding: '16px' }}>
-                        {[1, 2, 3, 4, 5].map(i => (
-                            <TableRowSkeleton key={i} />
-                        ))}
-                    </div>
+                    <div style={{ padding: '16px' }}>{[1,2,3,4,5].map(i => <TableRowSkeleton key={i} />)}</div>
                 ) : filtered.length === 0 ? (
                     <div className="empty-state">
                         <div className="empty-state__icon">📦</div>
                         <div className="empty-state__title">{search.trim() ? `No orders match "${search.trim()}"` : 'No Orders Found'}</div>
                         {(!search.trim() && filter === 'all') && (
-                            <Button size="m" style={{ marginTop: '16px', background: 'var(--accent-primary)', color: '#fff' }} onClick={() => setActiveTab('order')}>
-                                Place an Order
-                            </Button>
+                            <Button size="m" style={{ marginTop: '16px', background: 'var(--accent-primary)', color: '#fff' }} onClick={() => setActiveTab('order')}>Place an Order</Button>
                         )}
                     </div>
-                ) : (
+                ) : tpl === 'table' ? (
                     <table className="history-table-new">
-                        <thead>
-                            <tr>
-                                <th>ORDER ID</th>
-                                <th>SERVICE / LINK</th>
-                                <th className="col-center">QTY</th>
-                                <th className="col-center">START</th>
-                                <th className="col-center">REMAINS</th>
-                                <th className="col-center">CHARGE</th>
-                                <th>DATE</th>
-                                <th>ACTION</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {filtered.map(order => {
-                                const status = normalizeStatus(order.status);
-                                const isCancellable = status === 'pending' || status === 'processing';
-
-                                return (
-                                    <tr key={order.id}>
-                                        <td className="col-id"
-                                            onClick={() => {
-                                                navigator.clipboard.writeText(order.api_order_id.toString());
-                                                showToast('success', 'ID copied!');
-                                                hapticImpact('light');
-                                            }}
-                                            style={{ cursor: 'pointer', background: 'rgba(124, 92, 252, 0.05)', borderRadius: '8px' }}
-                                        >
-                                            <span className="order-id-text" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                <i className="fa fa-copy" style={{ fontSize: '12px', opacity: 0.6 }}></i>
-                                                #{order.api_order_id}
-                                            </span>
-                                            <span className={`status-badge status-${status}`}>{status.toUpperCase()}</span>
-                                        </td>
-                                        <td className="col-service">
-                                            <div className="service-name-text">#{order.service_id} {order.service_name}</div>
-                                            <TruncatedLink link={order.link} />
-                                            {order.custom_fields && Array.isArray(order.custom_fields) && order.custom_fields.length > 0 && (
-                                                <div style={{ marginTop: '6px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                                    {order.custom_fields.map((cf, i) => (
-                                                        <div key={i} style={{ fontSize: '11px', background: 'rgba(255,255,255,0.08)', padding: '4px 8px', borderRadius: '6px', color: 'var(--tg-theme-hint-color)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                                                            <strong style={{ color: 'var(--tg-theme-text-color)', textTransform: 'capitalize' }}>{cf.type}:</strong> {cf.value}
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </td>
-                                        <td className="col-center">{order.quantity}</td>
-                                        <td className="col-center">{order.start_count || 0}</td>
-                                        <td className="col-center">{order.remains || 0}</td>
-                                        <td className="col-charge">
-                                            <div className="charge-amount">{Number(order.charge || 0).toFixed(4)}</div>
-                                            <div className="charge-currency">ETB</div>
-                                        </td>
-                                        <td className="col-date">
-                                            {new Date(order.created_at).toLocaleDateString('en-GB')}
-                                        </td>
-                                        <td className="col-action">
-                                            {isCancellable ? (
-                                                <button className="cancel-btn" onClick={() => handleCancelOrder(order.api_order_id)}>Cancel</button>
-                                            ) : (
-                                                <span style={{ color: 'var(--tg-theme-hint-color)', fontSize: '12px' }}>—</span>
-                                            )}
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
+                        <thead><tr><th>ORDER ID</th><th>SERVICE / LINK</th><th className="col-center">QTY</th><th className="col-center">START</th><th className="col-center">REMAINS</th><th className="col-center">CHARGE</th><th>DATE</th><th>ACTION</th></tr></thead>
+                        <tbody>{filtered.map(order => {
+                            const status = normalizeStatus(order.status);
+                            const cancellable = status === 'pending' || status === 'processing';
+                            return (<tr key={order.id}>
+                                <td className="col-id" onClick={() => copyId(order)} style={{ cursor: 'pointer' }}>
+                                    <span className="order-id-text">#{order.api_order_id}</span>
+                                    <span className={`status-badge status-${status}`}>{status.toUpperCase()}</span></td>
+                                <td className="col-service"><div className="service-name-text">#{order.service_id} {order.service_name}</div><TruncatedLink link={order.link} /></td>
+                                <td className="col-center">{order.quantity}</td><td className="col-center">{order.start_count || 0}</td>
+                                <td className="col-center">{order.remains || 0}</td>
+                                <td className="col-charge"><div className="charge-amount">{Number(order.charge || 0).toFixed(4)}</div><div className="charge-currency">ETB</div></td>
+                                <td className="col-date">{new Date(order.created_at).toLocaleDateString('en-GB')}</td>
+                                <td className="col-action">{cancellable
+                                    ? <button className="cancel-btn" onClick={() => handleCancelOrder(order.api_order_id)}>Cancel</button>
+                                    : <span style={{ color: 'var(--tg-theme-hint-color)', fontSize: '12px' }}>—</span>}</td>
+                            </tr>);
+                        })}</tbody>
                     </table>
-                )}
+                ) : grouped ? (
+                    Object.entries(grouped).map(([day, list]) => (
+                        <section key={day}><h3 className="history-group-title">{day}</h3>
+                        <div className="history-list">{list.map(card)}</div></section>
+                    ))
+                ) : <div className="history-list">{filtered.map(card)}</div>}
             </div>
-            </>),
+            </>);
+        },
     };
 
     return (
