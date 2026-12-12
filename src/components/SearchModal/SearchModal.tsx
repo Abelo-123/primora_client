@@ -115,8 +115,8 @@ export function SearchModal({ onClose }: Props) {
             top: 0, left: 0, right: 0, bottom: 0,
             width: '100vw',
             height: '100dvh',
-            backgroundColor: '#0a0f1d',
-            color: '#ffffff',
+            backgroundColor: 'var(--modal-bg, #0a0f1d)',
+            color: 'var(--modal-text, #ffffff)',
             zIndex: 999999,
             display: 'flex',
             flexDirection: 'column',
@@ -129,7 +129,7 @@ export function SearchModal({ onClose }: Props) {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '16px',
-                borderBottom: '1px solid var(--tg-theme-hint-color, rgba(255,255,255,0.1))'
+                borderBottom: '1px solid var(--modal-border)'
             }}>
                 <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>🔍 Search</h2>
                 <button 
@@ -137,7 +137,7 @@ export function SearchModal({ onClose }: Props) {
                     style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#ffffff',
+                        color: 'var(--modal-text, #ffffff)',
                         cursor: 'pointer',
                         padding: '4px'
                     }}
@@ -202,7 +202,7 @@ export function SearchModal({ onClose }: Props) {
                                             onClick={() => handleSelectSearchResult(svc)}
                                             style={{
                                                 padding: '14px 16px',
-                                                borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+                                                borderBottom: '1px solid var(--modal-border)',
                                                 display: 'flex',
                                                 flexDirection: 'column',
                                                 gap: '8px',
@@ -212,7 +212,7 @@ export function SearchModal({ onClose }: Props) {
                                             }}
                                         >
                                             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
-                                                <div style={{ fontSize: '14px', fontWeight: 600, color: '#ffffff', lineHeight: '1.4', flex: 1 }}>
+                                                <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--modal-text, #ffffff)', lineHeight: '1.4', flex: 1 }}>
                                                     <span style={{ marginRight: '6px', fontSize: '13px', opacity: 0.7 }}>🕒</span>
                                                     {svc.name}
                                                 </div>
@@ -222,7 +222,7 @@ export function SearchModal({ onClose }: Props) {
                                                     style={{
                                                         background: 'transparent',
                                                         border: 'none',
-                                                        color: 'var(--tg-theme-hint-color, rgba(255,255,255,0.4))',
+                                                        color: 'var(--modal-muted)',
                                                         fontSize: '14px',
                                                         cursor: 'pointer',
                                                         padding: '2px 4px',
@@ -234,7 +234,7 @@ export function SearchModal({ onClose }: Props) {
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
                                                 <div style={{
-                                                    background: 'rgba(99, 102, 241, 0.18)',
+                                                    background: 'color-mix(in srgb, var(--brand-secondary) 18%, transparent)',
                                                     color: '#818cf8',
                                                     fontSize: '11px',
                                                     fontWeight: 700,
@@ -282,7 +282,7 @@ export function SearchModal({ onClose }: Props) {
                                             onClick={() => handleSelectSearchResult(svc)}
                                             style={{
                                                 padding: '14px 16px',
-                                                borderBottom: '1px solid rgba(255, 255, 255, 0.05)',
+                                                borderBottom: '1px solid var(--modal-border)',
                                                 display: 'flex',
                                                 flexDirection: 'column',
                                                 gap: '8px',
@@ -290,12 +290,12 @@ export function SearchModal({ onClose }: Props) {
                                                 WebkitTapHighlightColor: 'transparent'
                                             }}
                                         >
-                                            <div style={{ fontSize: '14px', fontWeight: 600, color: '#ffffff', lineHeight: '1.4' }}>
+                                            <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--modal-text, #ffffff)', lineHeight: '1.4' }}>
                                                 {svc.name}
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
                                                 <div style={{
-                                                    background: 'rgba(99, 102, 241, 0.18)',
+                                                    background: 'color-mix(in srgb, var(--brand-secondary) 18%, transparent)',
                                                     color: '#818cf8',
                                                     fontSize: '11px',
                                                     fontWeight: 700,
