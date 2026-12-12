@@ -1807,3 +1807,34 @@ mark { background:color-mix(in srgb, var(--brand-secondary) 25%, transparent); c
 .history-page input::placeholder, .deposit-page-wrapper input::placeholder,
 .more-page input::placeholder { color: var(--page-card-muted, #94a3b8) !important; opacity: 1; }
 .bottom-nav__icon { font-weight: 700; }
+
+/* Active appearance variant for portals/modals/sheets/dropdowns.
+   Vars are set globally in App ThemedRoot from the chosen dark/light
+   customization, so body portals match the page exactly. */
+:root{--modal-bg:#080d19;--modal-text:#fff;--modal-muted:#94a3b8;--modal-card:#101827;--modal-card-text:#fff;--modal-card-muted:#94a3b8;--modal-border:rgba(255,255,255,.12);--modal-input:rgba(255,255,255,.06)}
+html,body{background-color:var(--modal-bg)!important;color:var(--modal-text)!important}
+html[data-theme="light"] body{background-image:none!important}
+.modal-sheet,.modal,.withdraw-modal>div{background:var(--modal-card)!important;color:var(--modal-card-text)!important;border:1px solid var(--modal-border)}
+.modal-header{background:var(--modal-card)!important;color:var(--modal-card-text)!important;border-bottom:1px solid var(--modal-border)!important}
+.modal-title{color:var(--modal-card-text)!important}
+.modal-close{background:var(--modal-input)!important;color:var(--modal-card-muted)!important}
+.modal-search-input{background:var(--modal-input)!important;color:var(--modal-card-text)!important;border:1px solid var(--modal-border)!important}
+.modal-search-input::placeholder{color:var(--modal-card-muted)!important;opacity:1}
+.modal-item,.search-result-card{color:var(--modal-card-text)!important;border-bottom:1px solid var(--modal-border)!important;background:transparent}
+.modal-item:active,.search-result-card:active{background:var(--modal-bg)!important}
+.modal-item-name,.modal-item-text,.search-result-card__name{color:var(--modal-card-text)!important}
+.modal-item-desc,.search-result-card__category,.modal-empty,.primora-empty-state{color:var(--modal-card-muted)!important}
+.modal-group-header{color:var(--modal-muted)!important;background:var(--modal-bg)!important}
+.modal-item-id,.search-result-card__id{color:var(--modal-card-muted)!important;background:var(--modal-bg)!important;border:1px solid var(--modal-border)!important}
+.skeleton-modal-card{background:var(--modal-card)!important;border:1px solid var(--modal-border)}
+.skeleton-shimmer{background:linear-gradient(90deg,var(--modal-bg) 25%,var(--modal-input) 37%,var(--modal-bg) 63%)!important;background-size:400% 100%!important}
+.notification-page{background:var(--modal-bg)!important;color:var(--modal-text)!important}
+.top-toast{background:var(--modal-card)!important;color:var(--modal-card-text)!important;border:1px solid var(--modal-border)}
+.top-toast-close{color:var(--modal-card-muted)!important}
+.loading-overlay__text{color:var(--modal-text)!important}
+select,input,textarea{color-scheme:light dark}
+html[data-theme="light"] select,html[data-theme="light"] input,html[data-theme="light"] textarea{color-scheme:light}
+html[data-theme="dark"] select,html[data-theme="dark"] input,html[data-theme="dark"] textarea{color-scheme:dark}
+.withdraw-modal input,.withdraw-modal select{background:var(--modal-input)!important;color:var(--modal-card-text)!important;border:1px solid var(--modal-border)!important}
+.withdraw-modal label{color:var(--modal-card-muted)!important}
+mark{color:var(--modal-text)}
