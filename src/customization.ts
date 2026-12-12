@@ -11,6 +11,36 @@ export interface TabCustom {
   font: number; height: number;
 }
 export type PageId = 'order' | 'history' | 'deposit' | 'more';
+
+export const SHAPE_KINDS = ['circle','hexagon','square','rounded','pill','diamond','squircle','blob','arch'] as const;
+export type ShapeKind = typeof SHAPE_KINDS[number];
+export interface ShapeCustom { social: ShapeKind; header: ShapeKind; tab: ShapeKind; button: ShapeKind; card: ShapeKind }
+export const DEFAULT_SHAPES: ShapeCustom = { social:'circle', header:'circle', tab:'pill', button:'pill', card:'rounded' };
+export const HISTORY_TEMPLATES = ['table','classic','cards','compact','timeline','chips','grouped','grid','minimal','detailed'] as const;
+export type HistoryTemplate = typeof HISTORY_TEMPLATES[number];
+export function normalizeShapes(raw:any, base:ShapeCustom=DEFAULT_SHAPES):ShapeCustom {
+  const pick=(v:any,fb:ShapeKind)=>SHAPE_KINDS.includes(v)?v:fb;
+  const r=raw&&typeof raw==='object'?raw:{};
+  return {social:pick(r.social,base.social),header:pick(r.header,base.header),tab:pick(r.tab,base.tab),button:pick(r.button,base.button),card:pick(r.card,base.card)};
+}
+export function normalizeHistoryTemplate(raw:any,base:HistoryTemplate='table'):HistoryTemplate {
+  return HISTORY_TEMPLATES.includes(raw)?raw:base;
+}
+const SHAPE_CSS:Record<ShapeKind,{radius:string;clip:string}> = {
+  circle:{radius:'50%',clip:'none'}, hexagon:{radius:'0',clip:'polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)'},
+  square:{radius:'0',clip:'none'}, rounded:{radius:'14px',clip:'none'}, pill:{radius:'999px',clip:'none'},
+  diamond:{radius:'0',clip:'polygon(50% 0,100% 50%,50% 100%,0 50%)'}, squircle:{radius:'38%',clip:'none'},
+  blob:{radius:'58% 42% 55% 45% / 55% 48% 52% 45%',clip:'none'}, arch:{radius:'999px 999px 14px 14px',clip:'none'},
+};
+export function shapeCssVars(shapes:ShapeCustom):Record<string,string> {
+  const out:Record<string,string>={};
+  (Object.keys(DEFAULT_SHAPES) as (keyof ShapeCustom)[]).forEach(k=>{
+    out[`--shape-${k}-radius`]=SHAPE_CSS[shapes[k]].radius;
+    out[`--shape-${k}-clip`]=SHAPE_CSS[shapes[k]].clip;
+  });
+  return out;
+}
+
 export interface BlockColors { text: string; bg: string; border: string; accent: string; icon: string }
 export interface LayoutBlockData {
   id: string; type: string; label: string; text: string; url: string; action: string;
@@ -48,7 +78,7 @@ export interface ThemeVariant {
   socials: SocialCustom[]; tabs: TabCustom[];
   news: AppCustomization['news']; profileButton: AppCustomization['profileButton'];
   header: HeaderCustom;
-  invite: AppCustomization['invite']; features: Record<string, boolean>;
+  invite: AppCustomization['invite']; shapes: ShapeCustom; historyTemplate: HistoryTemplate; features: Record<string, boolean>;
   layout: AppCustomization['layout'];
 }
 export interface AppCustomization {
@@ -60,6 +90,8 @@ export interface AppCustomization {
   profileButton: { visible: boolean; label: string; action: string; url: string; icon: string };
   header: HeaderCustom;
   invite: { enabled: boolean; label: string; rewardText: string };
+  shapes: ShapeCustom;
+  historyTemplate: HistoryTemplate;
   features: Record<string, boolean>;
   layout: {
     pages: Record<PageId, LayoutBlockData[]>;
@@ -200,6 +232,8 @@ export const DEFAULT_CUSTOMIZATION: AppCustomization = {
     customItems: [],
   },
   invite: { enabled: true, label: 'Invite Friends', rewardText: '' },
+  shapes: { ...DEFAULT_SHAPES },
+  historyTemplate: 'table',
   features: {
     verifyPhone: true, search: true, notifications: true, categories: true,
     topServices: true, historyFilters: true, deposit: true, withdraw: true,
@@ -444,6 +478,8 @@ function normalizeCustomizationCore(input: any, base: AppCustomization = DEFAULT
       icon: String(input.profileButton?.icon || d.profileButton.icon).slice(0, 24),
     },
     header: normalizeHeader(input.header, d.header),
+    shapes: normalizeShapes(input.shapes, d.shapes),
+    historyTemplate: normalizeHistoryTemplate(input.historyTemplate, d.historyTemplate),
     invite,
     features: { ...d.features, ...(input.features || {}) },
     layout: { pages, pageStyles, orderCustomized },
@@ -485,12 +521,12 @@ export function recolorVariant(source: AppCustomization, mode: ThemeMode): Theme
   c.socials = c.socials.map(x => ({ ...x, bgColor: cardBg, textColor: pageText, iconColor: secondary }));
   return { brandPrimaryColor: primary, brandSecondaryColor: secondary,
     socials: c.socials, tabs: c.tabs, news: c.news, profileButton: c.profileButton, header: c.header,
-    invite: c.invite, features: c.features, layout: c.layout };
+    invite: c.invite, shapes: c.shapes, historyTemplate: c.historyTemplate, features: c.features, layout: c.layout };
 }
 function variantFromCore(c: AppCustomization, primary: string, secondary: string): ThemeVariant {
   return { brandPrimaryColor: primary, brandSecondaryColor: secondary, socials: c.socials,
     tabs: c.tabs, news: c.news, profileButton: c.profileButton, header: c.header, invite: c.invite,
-    features: c.features, layout: c.layout };
+    shapes: c.shapes, historyTemplate: c.historyTemplate, features: c.features, layout: c.layout };
 }
 export function normalizeCustomization(input: any, base: AppCustomization = DEFAULT_CUSTOMIZATION): AppCustomization {
   const core = normalizeCustomizationCore(input, base);
@@ -501,6 +537,7 @@ export function normalizeCustomization(input: any, base: AppCustomization = DEFA
     if (!raw || typeof raw !== 'object' || !Object.keys(raw).length) return fallback;
     const vc = normalizeCustomizationCore(raw, { ...core, socials: fallback.socials, tabs: fallback.tabs,
       news: fallback.news, profileButton: fallback.profileButton, header: fallback.header, invite: fallback.invite,
+      shapes: fallback.shapes, historyTemplate: fallback.historyTemplate,
       features: fallback.features, layout: fallback.layout });
     return variantFromCore(vc,
       validColor(raw.brandPrimaryColor ?? raw.brand_primary_color) || fallback.brandPrimaryColor,
@@ -521,5 +558,6 @@ export function customizationForMode(c: AppCustomization, mode: ThemeMode): AppC
   const v = c.appearance?.[mode];
   if (!v) return c;
   return { ...c, socials: v.socials, tabs: v.tabs, news: v.news,
-    profileButton: v.profileButton, header: v.header || c.header, invite: v.invite, features: v.features, layout: v.layout };
+    profileButton: v.profileButton, header: v.header || c.header, invite: v.invite,
+    shapes: v.shapes || c.shapes, historyTemplate: v.historyTemplate || c.historyTemplate, features: v.features, layout: v.layout };
 }
