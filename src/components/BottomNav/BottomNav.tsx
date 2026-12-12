@@ -94,8 +94,8 @@ export function BottomNav() {
             <Tabbar
                 style={{
                     zIndex: 100,
-                    borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-                    background: visibleTabs.find(t => t.bgColor)?.bgColor || 'rgba(9, 13, 22, 0.92)',
+                    borderTop: '1px solid var(--modal-border)',
+                    background: visibleTabs.find(t => t.bgColor)?.bgColor || 'var(--modal-card)',
                     minHeight: Math.max(0, ...visibleTabs.map(t => t.height || 0)) || undefined,
                     backdropFilter: 'blur(16px)',
                     WebkitBackdropFilter: 'blur(16px)',
