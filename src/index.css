@@ -1851,3 +1851,31 @@ mark{color:var(--modal-text)}
 .global-header__custom-label{font-size:11px;font-weight:700;white-space:nowrap}
 .global-header__name{color:var(--page-text,#fff)}
 .global-header__balance{color:var(--page-muted,#8e9aaf)}
+
+/* One-card compact layout: functional builder wrapper is flat, inner
+   component is the only card (fixes double green border + huge padding). */
+.layout-block{background:transparent!important;border:none!important;padding:0!important;box-shadow:none!important}
+.layout-block .global-header{padding:10px 16px 4px!important;margin:0!important}
+.layout-block .news-ticker,.layout-block .platform-grid,.layout-block .selection-section,
+.layout-block .verify-card,.layout-block .top-services-block{margin:0 16px!important;box-sizing:border-box;max-width:calc(100% - 32px)}
+.layout-block .news-ticker,.layout-block .platform-grid,.layout-block .selection-section{
+  background:var(--block-bg,var(--page-card,rgba(18,26,43,.7)))!important;
+  border:1px solid var(--block-border,var(--page-border,rgba(255,255,255,.08)))!important;
+  border-radius:var(--block-radius,18px)!important;box-shadow:none!important}
+.layout-block .news-ticker{padding:8px 12px!important;gap:8px;overflow:hidden}
+.news-ticker__badge{flex:0 0 auto!important;min-width:max-content!important;overflow:visible!important;text-overflow:clip!important;white-space:nowrap!important}
+.news-ticker__text-wrapper{min-width:0!important;flex:1 1 auto!important}
+.news-ticker--static .news-ticker__text-wrapper{overflow:visible!important}
+.news-ticker__text--static{white-space:normal!important;overflow-wrap:anywhere}
+.layout-block .platform-grid{padding:14px 8px!important;gap:14px 6px!important}
+.layout-block .selection-section{padding:0!important;overflow:hidden}
+.layout-block .selection-section [class*="cell"],.layout-block .selection-section [class*="Cell"]{padding:14px 16px!important;background:transparent!important}
+.layout-block .verify-card{padding:16px!important;background:var(--block-bg,var(--page-card))!important;border:1px solid var(--block-border,var(--page-border))!important;border-radius:var(--block-radius,18px)!important}
+.layout-block .top-services-block>button{padding:14px 16px!important;background:var(--block-bg,var(--page-card))!important;border:1px solid var(--block-border,var(--page-border))!important;border-radius:var(--block-radius,16px)!important;color:var(--block-text,var(--page-card-text))!important}
+.more-page .layout-block>section,.more-page .layout-block>[class*="section"],.deposit-page-wrapper .layout-block>.deposit-hero,
+.history-page .layout-block>.history-table-wrapper{margin-inline:16px!important;max-width:calc(100% - 32px);box-sizing:border-box}
+
+/* Social circles exact: transparent card, round wrapper only */
+.platform-card{background:transparent!important;border:none!important;border-radius:0!important;box-shadow:none!important}
+.platform-card__icon-wrapper{width:56px;height:56px;border-radius:50%!important}
+.platform-card__icon-wrapper svg{width:26px;height:26px;flex:0 0 auto}
