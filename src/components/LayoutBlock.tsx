@@ -211,7 +211,7 @@ export function renderLayoutBlocks(
   forceIds: string[] = [],
 ): ReactNode {
   return blocks.map(block => {
-    const forceVisible = forceIds.includes(block.id);
+    const forceVisible = forceIds.includes(block.id) || forceIds.includes(block.type);
     if (!block.visible && !forceVisible) return null;
     if (CUSTOM_BLOCK_TYPES.includes(block.type)) {
       return (
