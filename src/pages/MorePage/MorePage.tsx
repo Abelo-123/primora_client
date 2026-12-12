@@ -174,7 +174,17 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
         );
     const blocks = {
         header: (block: any) => header(block),
-        userId: (block: any) => (<>
+        userId: (block: any) => ((block.height > 0 && block.height <= 72) || (block.font && block.font < 0.99)) ? (
+            <div className="userid-compact" style={{ margin: '0 16px', height: '100%', minHeight: 0, boxSizing: 'border-box',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+                padding: `${Math.min(block.padding || 6, 8)}px 12px`, background: 'var(--page-card, var(--tg-theme-section-bg-color))',
+                border: '1px solid var(--page-border, rgba(255,255,255,.08))', borderRadius: block.radius || 12,
+                color: 'var(--page-card-text, var(--tg-theme-text-color))' }}
+                onClick={() => { navigator.clipboard.writeText(String(user?.id || '')); showToast('success', 'User ID copied!'); }}>
+                <span>{block.label || 'User ID'}</span>
+                <b style={{ color: 'var(--page-card-muted, var(--tg-theme-hint-color))' }}>#{user?.id || 'N/A'} ⧉</b>
+            </div>
+        ) : (<>
             {/* ─── User ID ─── */}
             <Section header={block.label || 'User ID'}>
                 <Cell
@@ -628,14 +638,14 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                     padding: '16px'
                 }}>
                     <div style={{
-                        background: 'var(--tg-theme-bg-color)',
-                        color: 'var(--tg-theme-text-color)',
+                        background: 'var(--modal-card)',
+                        color: 'var(--modal-card-text)',
                         padding: '20px',
                         borderRadius: '16px',
                         width: '100%',
                         maxWidth: '400px',
                         boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
-                        border: '1px solid rgba(255,255,255,0.08)'
+                        border: '1px solid var(--modal-border)'
                     }}>
                         <h3 style={{ margin: '0 0 16px 0', fontSize: '18px', fontWeight: 'bold' }}>Withdraw Commission</h3>
 
@@ -716,8 +726,8 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                     padding: '16px'
                 }}>
                     <div style={{
-                        background: 'var(--tg-theme-bg-color, #1c1c2e)',
-                        color: 'var(--tg-theme-text-color, #ffffff)',
+                        background: 'var(--modal-card)',
+                        color: 'var(--modal-card-text)',
                         padding: '20px',
                         borderRadius: '16px',
                         width: '100%',
@@ -726,7 +736,7 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                         display: 'flex',
                         flexDirection: 'column',
                         boxShadow: '0 12px 32px rgba(0, 0, 0, 0.4)',
-                        border: '1px solid rgba(255, 255, 255, 0.08)'
+                        border: '1px solid var(--modal-border)'
                     }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexShrink: 0 }}>
                             <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 'bold' }}>Telegram Theme Colors</h3>
@@ -736,12 +746,12 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                                     setShowColorsModal(false);
                                 }}
                                 style={{
-                                    background: 'rgba(255,255,255,0.08)',
+                                    background: 'var(--modal-input)',
                                     border: 'none',
                                     width: '32px',
                                     height: '32px',
                                     borderRadius: '50%',
-                                    color: 'var(--tg-theme-text-color, #fff)',
+                                    color: 'var(--modal-card-text)',
                                     fontSize: '14px',
                                     cursor: 'pointer',
                                     display: 'flex',
@@ -772,8 +782,8 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                                         gap: '12px',
                                         padding: '10px 12px',
                                         borderRadius: '10px',
-                                        background: 'var(--tg-theme-secondary-bg-color, #252542)',
-                                        border: '1px solid rgba(255, 255, 255, 0.03)',
+                                        background: 'var(--modal-bg)',
+                                        border: '1px solid var(--modal-border)',
                                         cursor: 'pointer',
                                     }}
                                     className="modal-color-item"
