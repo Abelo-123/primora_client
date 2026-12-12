@@ -34,8 +34,8 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
             top: 0, left: 0, right: 0, bottom: 0,
             width: '100vw',
             height: '100dvh',
-            backgroundColor: '#0a0f1d',
-            color: '#ffffff',
+            backgroundColor: 'var(--modal-bg, #0a0f1d)',
+            color: 'var(--modal-text, #ffffff)',
             zIndex: 999999,
             display: 'flex',
             flexDirection: 'column',
@@ -48,7 +48,7 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '16px',
-                borderBottom: '1px solid var(--tg-theme-hint-color, rgba(255,255,255,0.1))'
+                borderBottom: '1px solid var(--modal-border)'
             }}>
                 <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>🏷️ Select Category</h2>
                 <button 
@@ -56,7 +56,7 @@ export function CategoryModal({ platform, onSelect, onClose }: Props) {
                     style={{
                         background: 'transparent',
                         border: 'none',
-                        color: '#ffffff',
+                        color: 'var(--modal-text, #ffffff)',
                         cursor: 'pointer',
                         padding: '4px'
                     }}
