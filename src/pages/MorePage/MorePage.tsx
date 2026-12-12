@@ -40,7 +40,7 @@ export function MorePage() {
     const [withdrawalHistory, setWithdrawalHistory] = useState<api.WithdrawalItem[]>([]);
     const [showWithdrawModal, setShowWithdrawModal] = useState(false);
     const [fullName, setFullName] = useState('');
-    const [bankName, setBankName] = useState('');
+    const [bankName, setBankName] = useState('Telebirr');
     const [accountNumber, setAccountNumber] = useState('');
     const [withdrawAmount, setWithdrawAmount] = useState('');
     const [isRequestingWithdrawal, setIsRequestingWithdrawal] = useState(false);
@@ -85,8 +85,8 @@ export function MorePage() {
             showToast('error', 'Insufficient referral commission balance');
             return;
         }
-        if (!fullName.trim() || !bankName.trim() || !accountNumber.trim()) {
-            showToast('error', 'All bank details are required');
+        if (fullName.trim().length < 3 || !['Telebirr', 'CBE Birr', 'M-Pesa'].includes(bankName) || !/^\+?\d{9,15}$/.test(accountNumber.replace(/[\s-]/g, ''))) {
+            showToast('error', 'Enter full name, Telebirr/CBE Birr/M-Pesa, and a valid account/phone number');
             return;
         }
 
@@ -597,27 +597,30 @@ export function MorePage() {
                             <input
                                 value={fullName}
                                 onChange={e => setFullName(e.target.value)}
-                                placeholder="Enter bank account name"
+                                placeholder="Account holder full name"
                                 style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid var(--tg-theme-hint-color)', background: 'var(--tg-theme-secondary-bg-color)', color: 'var(--tg-theme-text-color)', outline: 'none' }}
                             />
                         </div>
 
                         <div style={{ marginBottom: '12px', textAlign: 'left' }}>
-                            <label style={{ fontSize: '12px', color: 'var(--tg-theme-hint-color)', display: 'block', marginBottom: '4px' }}>Bank Name</label>
-                            <input
+                            <label style={{ fontSize: '12px', color: 'var(--tg-theme-hint-color)', display: 'block', marginBottom: '4px' }}>Withdrawal Method</label>
+                            <select
                                 value={bankName}
                                 onChange={e => setBankName(e.target.value)}
-                                placeholder="e.g. Commercial Bank"
                                 style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid var(--tg-theme-hint-color)', background: 'var(--tg-theme-secondary-bg-color)', color: 'var(--tg-theme-text-color)', outline: 'none' }}
-                            />
+                            >
+                                <option value="Telebirr">Telebirr</option>
+                                <option value="CBE Birr">CBE Birr</option>
+                                <option value="M-Pesa">M-Pesa</option>
+                            </select>
                         </div>
 
                         <div style={{ marginBottom: '12px', textAlign: 'left' }}>
-                            <label style={{ fontSize: '12px', color: 'var(--tg-theme-hint-color)', display: 'block', marginBottom: '4px' }}>Account Number</label>
+                            <label style={{ fontSize: '12px', color: 'var(--tg-theme-hint-color)', display: 'block', marginBottom: '4px' }}>Account / Phone Number</label>
                             <input
                                 value={accountNumber}
                                 onChange={e => setAccountNumber(e.target.value)}
-                                placeholder="Enter account number"
+                                placeholder="e.g. 09xxxxxxxx" inputMode="tel"
                                 style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid var(--tg-theme-hint-color)', background: 'var(--tg-theme-secondary-bg-color)', color: 'var(--tg-theme-text-color)', outline: 'none' }}
                             />
                         </div>
