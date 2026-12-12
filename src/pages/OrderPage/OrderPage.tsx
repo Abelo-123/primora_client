@@ -238,7 +238,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
         verify: (block: any) => customization.features.verifyPhone && !user?.phone_verified ? (<>
             {/* ─── Phone Verification Banner ─── */}
             {customization.features.verifyPhone && !user?.phone_verified && (
-                <div style={{
+                <div className="verify-card" style={{
                     background: 'rgba(18, 26, 43, 0.7)',
                     border: '1px solid rgba(255, 255, 255, 0.08)',
                     borderRadius: '18px',
@@ -468,7 +468,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
 
         </>) : null,
         topServices: (block: any) => (
-            <div style={{ margin: '0 16px' }}>
+            <div className="top-services-block" style={{ margin: '0 16px' }}>
                 <button type="button" onClick={() => handlePlatformSelect('top' as any)}
                     style={{ width: '100%', padding: '14px 16px', borderRadius: 16, border: '1px solid rgba(255,255,255,0.1)', background: block.colors.bg || 'rgba(18,26,43,0.7)', color: block.colors.text || '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
                     {block.label || 'Top Services'}
