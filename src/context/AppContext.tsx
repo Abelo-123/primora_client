@@ -14,6 +14,7 @@ import * as api from '../api';
 import Swal from 'sweetalert2';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAverageTimes } from '../hooks/useAverageTimes';
+import { DEFAULT_CUSTOMIZATION, normalizeCustomization, type AppCustomization } from '../customization';
 
 
 export const DEFAULT_BRAND_PRIMARY = '#ffd700';
@@ -67,6 +68,7 @@ interface AppState {
     botUsername: string;
     brandPrimaryColor: string;
     brandSecondaryColor: string;
+    customization: AppCustomization;
     activeTab: TabId;
     toasts: ToastMessage[];
     isLoading: boolean;
@@ -182,6 +184,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         botUsername: 'Primora444_bot',
         brandPrimaryColor: DEFAULT_BRAND_PRIMARY,
         brandSecondaryColor: DEFAULT_BRAND_SECONDARY,
+        customization: DEFAULT_CUSTOMIZATION,
     });
 
     const refreshServices = useCallback(async () => {
@@ -313,6 +316,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                             botUsername: settingsData.botUsername || 'Primora444_bot',
                             brandPrimaryColor: normalizeBrandColor(settingsData.brandPrimaryColor || settingsData.brand_primary_color, DEFAULT_BRAND_PRIMARY),
                             brandSecondaryColor: normalizeBrandColor(settingsData.brandSecondaryColor || settingsData.brand_secondary_color, DEFAULT_BRAND_SECONDARY),
+                            customization: normalizeCustomization(settingsData.customization),
                         });
                         applyBrandColors(settingsData.brandPrimaryColor || settingsData.brand_primary_color, settingsData.brandSecondaryColor || settingsData.brand_secondary_color);
                         if (settingsData.topServicesIds) {
@@ -395,6 +399,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                                 botUsername: settingsData.botUsername || 'Primora444_bot',
                                 brandPrimaryColor: normalizeBrandColor(settingsData.brandPrimaryColor || settingsData.brand_primary_color, DEFAULT_BRAND_PRIMARY),
                                 brandSecondaryColor: normalizeBrandColor(settingsData.brandSecondaryColor || settingsData.brand_secondary_color, DEFAULT_BRAND_SECONDARY),
+                                customization: normalizeCustomization(settingsData.customization),
                             });
                             applyBrandColors(settingsData.brandPrimaryColor || settingsData.brand_primary_color, settingsData.brandSecondaryColor || settingsData.brand_secondary_color);
 
@@ -690,6 +695,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         marqueeText: settings.marqueeText,
         brandPrimaryColor: settings.brandPrimaryColor,
         brandSecondaryColor: settings.brandSecondaryColor,
+        customization: settings.customization,
         botUsername: settings.botUsername,
         activeTab,
         toasts,

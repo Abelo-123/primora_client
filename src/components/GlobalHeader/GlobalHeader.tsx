@@ -9,7 +9,16 @@ interface Props {
 }
 
 export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
-    const { user, unreadAlerts, setActiveTab, isSyncingBalance } = useApp();
+    const { user, unreadAlerts, setActiveTab, isSyncingBalance, customization } = useApp();
+    const profileButton = customization.profileButton;
+    const handleProfileButton = () => {
+        if (profileButton.action === 'url' && profileButton.url) { window.open(profileButton.url, '_blank'); return; }
+        if (profileButton.action === 'invite') { setActiveTab('more'); return; }
+        if (['order', 'history', 'more', 'deposit'].includes(profileButton.action)) {
+            setActiveTab(profileButton.action as any); return;
+        }
+        setActiveTab('deposit');
+    };
 
     return (
         <div className="global-header">
@@ -43,13 +52,16 @@ export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
                     </div>
                 </div>
             </div>
-            <button 
+            {profileButton.visible && (
+            <button
                 className="global-header__add-funds-btn"
-                onClick={() => setActiveTab('deposit')}
+                onClick={handleProfileButton}
             >
-                + ADD FUNDS
+                {{ wallet: '💳 ', gift: '🎁 ', star: '★ ' }[profileButton.icon as string] || ''}{profileButton.label}
             </button>
+            )}
             <div className="global-header__actions">
+                {customization.features.notifications && (
                 <div style={{ position: 'relative' }}>
                     <Button
                         mode="plain"
@@ -68,6 +80,8 @@ export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
                         </span>
                     )}
                 </div>
+                )}
+                {customization.features.search && (
                 <Button
                     mode="plain"
                     className="global-header__action-btn global-header__action-btn--search"
@@ -79,6 +93,7 @@ export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
                         <line x1="21" y1="21" x2="16.65" y2="16.65" />
                     </svg>
                 </Button>
+                )}
             </div>
         </div>
     );

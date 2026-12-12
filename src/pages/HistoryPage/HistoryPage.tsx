@@ -77,7 +77,7 @@ function TruncatedLink({ link }: { link: string }) {
 }
 
 export function HistoryPage() {
-    const { orders, showToast, refreshOrders, setActiveTab, isSyncingOrders } = useApp();
+    const { orders, showToast, refreshOrders, setActiveTab, isSyncingOrders, customization } = useApp();
     const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
     const [search, setSearch] = useState('');
     const deferredSearch = useDeferredValue(search);
@@ -121,7 +121,7 @@ export function HistoryPage() {
 
     return (
         <div className="history-page">
-            <div className="history-filter-row" style={{
+            <div className="history-filter-row" style={{ display: customization.features.historyFilters ? undefined : 'none',
                 position: 'sticky',
                 top: 0,
                 zIndex: 10,

@@ -319,6 +319,7 @@ export interface AppSettings {
     brand_primary_color?: string;
     brandSecondaryColor?: string;
     brand_secondary_color?: string;
+    customization?: any;
 }
 
 export async function getSettings(useCache = true, forceRefresh = false): Promise<AppSettings> {

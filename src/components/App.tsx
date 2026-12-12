@@ -28,7 +28,7 @@ import { MorePage } from '../pages/MorePage/MorePage';
 
 
 function AppContent() {
-  const { activeTab, setActiveTab, isLoading, maintenanceMode } = useApp();
+  const { activeTab, setActiveTab, isLoading, maintenanceMode, customization } = useApp();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showSearch, setShowSearch] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -36,6 +36,13 @@ function AppContent() {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [activeTab]);
+
+  useEffect(() => {
+    const tab = customization.tabs.find(t => t.id === activeTab);
+    if ((tab && !tab.visible) || (activeTab === 'deposit' && !customization.features.deposit)) {
+      setActiveTab('order');
+    }
+  }, [activeTab, customization, setActiveTab]);
 
   // Telegram scroll fix: prevent swipe-to-close
   useEffect(() => {

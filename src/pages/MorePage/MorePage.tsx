@@ -24,7 +24,7 @@ const tgColors = [
 
 export function MorePage() {
     const {
-        user, setUser, showToast, refreshAlerts
+        user, setUser, showToast, refreshAlerts, customization
     } = useApp();
 
 
@@ -195,7 +195,7 @@ export function MorePage() {
             </Section>
 
             {/* ─── Affiliate / Referral Locking System ─── */}
-            {!user?.phone_verified ? (
+            {customization.invite.enabled && (!user?.phone_verified ? (
                 <Section header="Affiliate Program">
                     <div style={{ padding: '24px 16px', textAlign: 'center', background: 'var(--tg-theme-bg-color)' }}>
                         <div style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--tg-theme-text-color)', marginBottom: '8px' }}>
@@ -210,10 +210,10 @@ export function MorePage() {
             ) : (
                 <>
                     {/* ─── Invite Friends ─── */}
-                    <Section header="Invite Friends">
+                    <Section header={customization.invite.label}>
                         {user?.referral_code && (
                             <Cell
-                                subtitle="Share this code with your friends!"
+                                subtitle={customization.invite.rewardText || "Share this code with your friends!"}
                                 after={
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <i
@@ -355,6 +355,7 @@ export function MorePage() {
                                 )}
                                 {/* Withdrawable Commission & History */}
                                 <div style={{
+                                    display: customization.features.withdraw ? undefined : 'none',
                                     marginTop: '20px',
                                     borderTop: '1px dashed var(--tg-theme-secondary-bg-color)',
                                     paddingTop: '16px'
@@ -435,7 +436,7 @@ export function MorePage() {
                         </Section>
                     )}
                 </>
-            )}
+            ))}
 
 
 
@@ -464,6 +465,7 @@ export function MorePage() {
             </Section>
 
             {/* ─── Contact Us ─── */}
+            {customization.features.support && (
             <Section header="Contact Us">
 
                 <Cell
@@ -506,6 +508,7 @@ export function MorePage() {
                 </Cell>
 
             </Section>
+            )}
 
             {/* ─── Terms & Conditions ─── */}
             <div style={{ textAlign: 'center', marginTop: 16, marginBottom: 32 }}>

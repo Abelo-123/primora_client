@@ -18,7 +18,7 @@ export function OrderPage() {
         user, refreshOrders, isSyncingServices, rateMultiplier, adminMargin,
         recommendedIds, selectedPlatform, selectedCategory, selectedService,
         setSelectedPlatform, setSelectedCategory, setSelectedService,
-        showToast, setBalance
+        showToast, setBalance, customization
     } = appContext;
 
     const [showCategoryModal, setShowCategoryModal] = useState(false);
@@ -237,7 +237,7 @@ export function OrderPage() {
 
             
             {/* ─── Phone Verification Banner ─── */}
-            {!user?.phone_verified && (
+            {customization.features.verifyPhone && !user?.phone_verified && (
                 <div style={{
                     background: 'rgba(18, 26, 43, 0.7)',
                     border: '1px solid rgba(255, 255, 255, 0.08)',
@@ -324,10 +324,12 @@ export function OrderPage() {
                 </div>
             )}
 
+            {customization.features.categories && (
             <PlatformGrid
                 selectedPlatform={selectedPlatform}
                 onSelect={handlePlatformSelect}
             />
+            )}
 
             <Section className="selection-section">
                 <Cell
@@ -517,7 +519,7 @@ export function OrderPage() {
             {showServiceModal && selectedCategory && (
                 <ServiceModal
                     category={selectedCategory}
-                    recommendedIds={recommendedIds}
+                    recommendedIds={customization.features.topServices ? recommendedIds : []}
                     onSelect={handleServiceSelect}
                     onClose={() => setShowServiceModal(false)}
                 />

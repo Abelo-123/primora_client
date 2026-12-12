@@ -1,4 +1,5 @@
 import { hapticSelection } from '../../helpers/telegram';
+import { useApp } from '../../context/AppContext';
 import type { SocialPlatform } from '../../types';
 
 interface Props {
@@ -67,28 +68,23 @@ export const PLATFORM_ICONS: Record<string, JSX.Element> = {
     ),
 };
 
-// Extend platforms to include WhatsApp as shown in reference
-const DISPLAY_PLATFORMS = [
-    { id: 'top', label: 'Top', icon: PLATFORM_ICONS.top },
-    { id: 'youtube', label: 'YouTube', icon: PLATFORM_ICONS.youtube },
-    { id: 'tiktok', label: 'TikTok', icon: PLATFORM_ICONS.tiktok },
-    { id: 'telegram', label: 'Telegram', icon: PLATFORM_ICONS.telegram },
-    { id: 'facebook', label: 'Facebook', icon: PLATFORM_ICONS.facebook },
-    { id: 'instagram', label: 'Instagram', icon: PLATFORM_ICONS.instagram },
-    { id: 'twitter', label: 'Twitter/X', icon: PLATFORM_ICONS.twitter },
-    { id: 'other', label: 'Other', icon: PLATFORM_ICONS.other },
-];
 
 export function PlatformGrid({ selectedPlatform, onSelect }: Props) {
+    const { customization } = useApp();
+    const platforms = customization.socials
+        .filter(s => s.visible)
+        .map(s => ({ id: s.id, label: s.label, icon: PLATFORM_ICONS[s.icon] || PLATFORM_ICONS[s.id] || PLATFORM_ICONS.other, target: s.target }));
+    if (!platforms.length) return null;
     return (
         <div className="platform-grid">
-            {DISPLAY_PLATFORMS.map(p => (
+            {platforms.map(p => (
                 <button
                     type="button"
                     key={p.id}
                     className={`platform-card${selectedPlatform === p.id ? ' platform-card--active' : ''}`}
                     onClick={() => {
                         hapticSelection();
+                        if (p.target) { window.open(p.target, '_blank'); return; }
                         onSelect(p.id as SocialPlatform);
                     }}
                 >

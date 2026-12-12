@@ -4,9 +4,16 @@ import type { TabId } from '../../types';
 import { hapticSelection } from '../../helpers/telegram';
 import { Tabbar } from '@telegram-apps/telegram-ui';
 
-const TABS: { id: TabId; label: string; icon: JSX.Element }[] = [
+const TAB_ICONS: Record<string, JSX.Element> = {
+    star: (<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.82 5.82 22 7 14.14 2 9.27l6.91-1.01z"/></svg>),
+    wallet: (<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg>),
+    gift: (<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="8" width="18" height="4"/><path d="M12 8v13M5 12v9h14v-9M12 8s-4 0-4-2.5S12 3 12 8zm0 0s4 0 4-2.5S12 3 12 8z"/></svg>),
+    user: (<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>),
+};
+const TABS: { id: TabId; label: string; iconName: string; icon: JSX.Element }[] = [
     {
         id: 'order',
+        iconName: 'grid',
         label: 'Order',
         icon: (
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -19,6 +26,7 @@ const TABS: { id: TabId; label: string; icon: JSX.Element }[] = [
     },
     {
         id: 'history',
+        iconName: 'clock',
         label: 'History',
         icon: (
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -29,6 +37,7 @@ const TABS: { id: TabId; label: string; icon: JSX.Element }[] = [
     },
     {
         id: 'deposit',
+        iconName: 'card',
         label: 'Deposit',
         icon: (
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -39,6 +48,7 @@ const TABS: { id: TabId; label: string; icon: JSX.Element }[] = [
     },
     {
         id: 'more',
+        iconName: 'menu',
         label: 'More',
         icon: (
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -51,7 +61,12 @@ const TABS: { id: TabId; label: string; icon: JSX.Element }[] = [
 ];
 
 export function BottomNav() {
-    const { activeTab, setActiveTab, unreadAlerts } = useApp();
+    const { activeTab, setActiveTab, unreadAlerts, customization } = useApp();
+    const visibleTabs = customization.tabs.filter(t => t.visible && (t.id !== 'deposit' || customization.features.deposit)).map(t => {
+        const base = TABS.find(x => x.id === t.id) || TABS[0];
+        const icon = TAB_ICONS[t.icon] || TABS.find(x => x.iconName === t.icon)?.icon || base.icon;
+        return { id: t.id as TabId, label: t.label, icon };
+    });
     const [pulseHistory, setPulseHistory] = useState(localStorage.getItem('pulseHistoryTab') === 'true');
 
     useEffect(() => {
@@ -81,7 +96,7 @@ export function BottomNav() {
                     paddingTop: '4px'
                 }}
             >
-                {TABS.map(tab => {
+                {visibleTabs.map(tab => {
                     const isActive = activeTab === tab.id;
                     return (
                         <Tabbar.Item
