@@ -28,7 +28,8 @@ export function NotificationPanel({ onBack }: Props) {
         <div style={{
             position: 'fixed',
             top: 0, left: 0, right: 0, bottom: 0,
-            backgroundColor: 'var(--tg-theme-bg-color, #ffffff)',
+            backgroundColor: 'var(--modal-bg)',
+            color: 'var(--modal-text)',
             zIndex: 9999,
             display: 'flex',
             flexDirection: 'column',
@@ -39,7 +40,7 @@ export function NotificationPanel({ onBack }: Props) {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '16px',
-                borderBottom: '1px solid var(--tg-theme-hint-color, #e0e0e0)'
+                borderBottom: '1px solid var(--modal-border)'
             }}>
                 <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>Notifications</h2>
                 <button 
@@ -47,7 +48,7 @@ export function NotificationPanel({ onBack }: Props) {
                     style={{
                         background: 'transparent',
                         border: 'none',
-                        color: 'var(--tg-theme-text-color, #000)',
+                        color: 'var(--modal-text)',
                         cursor: 'pointer',
                         padding: '4px'
                     }}
@@ -61,7 +62,7 @@ export function NotificationPanel({ onBack }: Props) {
             <div style={{ flex: 1, overflowY: 'auto', padding: '16px' }}>
                 <Section>
                     {alerts.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--tg-theme-hint-color, #999)' }}>
+                        <div style={{ textAlign: 'center', padding: '40px', color: 'var(--modal-muted)' }}>
                             No notifications
                         </div>
                     ) : (
@@ -72,7 +73,7 @@ export function NotificationPanel({ onBack }: Props) {
                                 before={!alert.is_read && <div style={{ width: 8, height: 8, background: '#ff3b30', borderRadius: '50%', marginRight: 12 }} />}
                                 subtitle={new Date(alert.created_at).toLocaleDateString()}
                             >
-                                <span style={{ fontSize: 13, lineHeight: 1.4, whiteSpace: 'normal', color: 'var(--tg-theme-text-color)' }}>
+                                <span style={{ fontSize: 13, lineHeight: 1.4, whiteSpace: 'normal', color: 'var(--modal-card-text)' }}>
                                     {alert.message}
                                 </span>
                             </Cell>
