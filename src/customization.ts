@@ -194,22 +194,28 @@ function normalizeBlock(raw: any, def: LayoutBlockData | null): LayoutBlockData 
   };
 }
 
+const BUILDER_DEFAULT_LABELS: Record<string, string> = {
+  news: 'News', verify: 'Verify Phone', orderForm: 'Order Form', balance: 'Balance',
+  amount: 'Amount', depositButton: 'Deposit Button', depositHistory: 'Deposit History',
+};
 function normalizePageBlocks(rawList: any, page: PageId, labelOverrides: Record<string, Partial<LayoutBlockData>>): LayoutBlockData[] {
   const defaults = DEFAULT_PAGE_BLOCKS[page].map(b =>
     labelOverrides[b.id] ? { ...b, ...labelOverrides[b.id] } : b);
   if (!Array.isArray(rawList) || !rawList.length) return defaults;
-  const known = new Map(defaults.map(b => [b.id, b]));
+  // Backend block ids are page-prefixed ('order-header'); type is canonical.
+  const known = new Map(defaults.map(b => [b.type, b]));
   const seen = new Set<string>();
   const out: LayoutBlockData[] = [];
   let customCount = 0;
   for (const raw of rawList) {
     if (!raw || typeof raw !== 'object') continue;
-    const def = known.get(raw.id) || null;
+    const def = known.get(raw.type) || known.get(raw.id) || null;
     if (!def && !CUSTOM_BLOCK_TYPES.includes(raw.type)) continue; // unknown block: drop
     if (def && seen.has(def.id)) continue;
     if (!def && (customCount >= 30 || seen.has(String(raw.id)))) continue;
     const block = normalizeBlock(raw, def);
     if (!block) continue;
+    if (def && BUILDER_DEFAULT_LABELS[def.type] === block.label) block.label = def.label;
     seen.add(block.id);
     if (!def) customCount++;
     out.push(block);
