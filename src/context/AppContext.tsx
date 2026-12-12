@@ -233,6 +233,30 @@ export function resolveSettingsData(settingsData: any): ResolvedSettings {
     };
 }
 
+
+// Default Auto follows Telegram itself: black/dark Telegram -> Black
+// variant, white/light Telegram -> Light variant. colorScheme is primary;
+// themeParams bg luminance covers clients that omit colorScheme.
+function telegramTheme(): ThemeMode | null {
+    try {
+        const tg = (window as any).Telegram?.WebApp;
+        if (tg?.colorScheme === 'light' || tg?.colorScheme === 'dark') return tg.colorScheme;
+        let bg = tg?.themeParams?.bg_color || tg?.themeParams?.secondary_bg_color || '';
+        if (!bg) {
+            const raw = new URLSearchParams((window.location.hash || '').replace(/^#/, '')).get('tgWebAppThemeParams')
+                || new URLSearchParams(window.location.search).get('tgWebAppThemeParams');
+            if (raw) { const tp = JSON.parse(raw); bg = tp.bg_color || tp.secondary_bg_color || ''; }
+        }
+        const m = /^#?([0-9a-f]{6})$/i.exec(String(bg).trim());
+        if (m) {
+            const n = parseInt(m[1], 16);
+            const lum = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+            return lum > 0.55 ? 'light' : 'dark';
+        }
+    } catch {}
+    return null;
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
     const isTelegramApp = isTelegramEnv();
 
@@ -304,19 +328,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const saved = localStorage.getItem('app-theme');
         return saved === 'dark' || saved === 'light' ? saved : 'system';
     });
-    const [systemTheme, setSystemTheme] = useState<ThemeMode>(() => {
-        const tg = (window as any).Telegram?.WebApp;
-        if (tg?.colorScheme === 'light' || tg?.colorScheme === 'dark') return tg.colorScheme;
-        return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    });
+    const [systemTheme, setSystemTheme] = useState<ThemeMode>(() =>
+        telegramTheme() || (window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
     useEffect(() => {
         const tg = (window as any).Telegram?.WebApp;
-        const onTheme = () => {
-            if (tg?.colorScheme === 'light' || tg?.colorScheme === 'dark') setSystemTheme(tg.colorScheme);
-        };
+        const onTheme = () => { const t = telegramTheme(); if (t) setSystemTheme(t); };
         tg?.onEvent?.('themeChanged', onTheme);
         const mq = window.matchMedia?.('(prefers-color-scheme: light)');
-        const onMq = (e: MediaQueryListEvent) => { if (!tg?.colorScheme) setSystemTheme(e.matches ? 'light' : 'dark'); };
+        const onMq = (e: MediaQueryListEvent) => { if (!telegramTheme()) setSystemTheme(e.matches ? 'light' : 'dark'); };
         mq?.addEventListener?.('change', onMq);
         return () => { tg?.offEvent?.('themeChanged', onTheme); mq?.removeEventListener?.('change', onMq); };
     }, []);
