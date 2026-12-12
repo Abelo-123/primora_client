@@ -329,7 +329,7 @@ export const OrderForm = forwardRef<OrderFormHandle, OrderFormProps>(function Or
     return (
         <div className="modal-overlay" onClick={onClose}>
             <div className="modal-sheet modal-sheet--large" style={{ paddingBottom: '24px' }} onClick={e => e.stopPropagation()}>
-                <div className="modal-header" style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--tg-theme-bg-color, #1a1a2e)' }}>
+                <div className="modal-header" style={{ position: 'sticky', top: 0, zIndex: 10, background: 'var(--modal-card)' }}>
                     <span className="modal-title">Configure Order</span>
                     <Button mode="plain" style={{ padding: 0 }} onClick={onClose}>✕</Button>
                 </div>
@@ -360,8 +360,8 @@ export const OrderForm = forwardRef<OrderFormHandle, OrderFormProps>(function Or
                                 fontSize: '13px',
                                 lineHeight: '1.5',
                                 whiteSpace: 'pre-wrap',
-                                color: 'var(--tg-theme-text-color, #ffffff)',
-                                background: 'var(--tg-theme-secondary-bg-color, rgba(255,255,255,0.05))',
+                                color: 'var(--modal-card-text)',
+                                background: 'var(--modal-input)',
                                 borderRadius: '8px',
                                 borderLeft: '4px solid var(--tg-theme-button-color, #2481cc)',
                                 margin: '0 16px 8px'
