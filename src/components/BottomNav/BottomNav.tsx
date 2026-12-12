@@ -134,7 +134,7 @@ export function BottomNav() {
                             )}
                             <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                                 <span 
-                                    className={`bottom-nav__icon ${isActive ? 'bottom-nav__item--active' : ''} ${tab.id === 'history' && pulseHistory ? 'history-pulse' : ''}`} 
+                                    className={`bottom-nav__icon ${isActive ? 'bottom-nav__item--active bottom-nav__icon--shape' : ''} ${tab.id === 'history' && pulseHistory ? 'history-pulse' : ''}`} 
                                     style={isActive ? {
                                         color: tab.activeColor || 'var(--brand-secondary)',
                                         transform: 'scale(1.1)',
