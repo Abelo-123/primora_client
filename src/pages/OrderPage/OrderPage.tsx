@@ -285,7 +285,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
         category: (block: any) => (
             <Section className="selection-section">
                 <Cell
-                    subtitle={selectedCategory || 'Select a category'}
+                    subtitle={<span className="selection-subtitle">{selectedCategory || 'Select a category'}</span> as any}
                     onClick={() => {
                         if (selectedPlatform) {
                             setShowCategoryModal(true);
@@ -296,21 +296,21 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
                     }}
                     after={<span style={{ color: 'var(--brand-primary)', fontSize: '16px', fontWeight: 'bold' }}>∨</span>}
                 >
-                    <span style={{ fontWeight: selectedCategory ? 600 : 400, color: '#ffffff' }}>{block.label || 'Category'}</span>
+                    <span style={{ fontWeight: selectedCategory ? 600 : 400, color: 'var(--block-text, var(--page-card-text, #fff))' }}>{block.label || 'Category'}</span>
                 </Cell>
             </Section>
         ),
         service: (block: any) => (
             <Section className="selection-section">
                 <Cell
-                    subtitle={selectedService?.name || 'Select a service'}
-                    style={{ opacity: selectedCategory ? 1 : 0.4, transition: 'opacity 0.2s' }}
+                    subtitle={<span className="selection-subtitle">{selectedService?.name || 'Select a service'}</span> as any}
+                    style={{ opacity: selectedCategory ? 1 : 0.72, transition: 'opacity 0.2s' }}
                     onClick={() => {
                         if (selectedCategory) setShowServiceModal(true);
                     }}
                     after={<span style={{ color: 'var(--brand-primary)', fontSize: '16px', fontWeight: 'bold' }}>∨</span>}
                 >
-                    <span style={{ fontWeight: selectedService ? 600 : 400, color: '#ffffff' }}>{block.label || 'Service'}</span>
+                    <span style={{ fontWeight: selectedService ? 600 : 400, color: 'var(--block-text, var(--page-card-text, #fff))' }}>{block.label || 'Service'}</span>
                 </Cell>
             </Section>
         ),
