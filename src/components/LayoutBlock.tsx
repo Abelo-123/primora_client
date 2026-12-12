@@ -8,6 +8,11 @@ import { borderOn, cardOn, ensureContrast, isLightColor, mutedOn, readableOn } f
 // components (header, news, socials) can pick them up.
 export function blockStyle(block: LayoutBlockData): CSSProperties {
   const { colors } = block;
+  // Functional blocks already render their own single card. The builder
+  // wrapper must stay transparent/flat or templates create a second outer
+  // card with huge padding. Block bg/border/padding/radius are passed as
+  // vars to that one inner card. Custom blocks keep wrapper styling.
+  const functional = !CUSTOM_BLOCK_TYPES.includes(block.type);
   const style: Record<string, any> = {
     // A 100%-wide block with side margins would overflow its page by
     // twice the margin; shrink the width to fit inside instead.
@@ -22,22 +27,24 @@ export function blockStyle(block: LayoutBlockData): CSSProperties {
     textAlign: block.align === 'stretch' ? undefined : block.align,
     marginTop: block.margin || undefined,
     marginBottom: block.margin || undefined,
-    marginLeft: block.width !== '100%' && block.align === 'center' ? 'auto' : block.margin || undefined,
-    marginRight: block.width !== '100%' && block.align === 'center' ? 'auto' : block.margin || undefined,
-    padding: block.padding || undefined,
-    borderRadius: block.radius || undefined,
+    marginLeft: functional ? undefined : block.width !== '100%' && block.align === 'center' ? 'auto' : block.margin || undefined,
+    marginRight: functional ? undefined : block.width !== '100%' && block.align === 'center' ? 'auto' : block.margin || undefined,
+    padding: functional ? 0 : block.padding || undefined,
+    borderRadius: functional ? undefined : block.radius || undefined,
     height: block.height || undefined,
     minHeight: block.height || undefined,
-    overflow: block.height || block.radius || colors.bg || colors.border ? 'hidden' : undefined,
+    overflow: !functional && (block.height || block.radius || colors.bg || colors.border) ? 'hidden' : undefined,
     color: colors.text || undefined,
-    background: colors.bg || undefined,
-    border: colors.border ? `1px solid ${colors.border}` : undefined,
+    background: functional ? 'transparent' : colors.bg || undefined,
+    border: !functional && colors.border ? `1px solid ${colors.border}` : undefined,
     '--block-text': colors.text || undefined,
     '--block-bg': colors.bg || undefined,
     '--block-border': colors.border || undefined,
     '--block-accent': colors.accent || undefined,
     '--block-icon': colors.icon || undefined,
     '--block-font-scale': block.font,
+    '--block-padding': block.padding ? `${block.padding}px` : undefined,
+    '--block-radius': block.radius ? `${block.radius}px` : undefined,
   };
   // zoom scales the px-sized children too, unlike font-size alone.
   if (block.font && block.font !== 1) style.zoom = block.font;
@@ -64,7 +71,7 @@ export function pageStyleProps(style: PageStyle): CSSProperties {
     minWidth: 0,
     background: style.bg || undefined,
     color: text,
-    padding: style.padding || undefined,
+    padding: style.padding ? `${Math.min(style.padding, 12)}px 0` : undefined,
     gap: style.gap,
     minHeight: style.bg ? '100%' : undefined,
     ['--page-bg' as any]: bg,
