@@ -261,8 +261,7 @@ export function OrderPage() {
                             setShowVerifyModal(true);
                         }}
                         style={{
-                            background: 'linear-gradient(135deg, #00f5d4 0%, #00b4d8 100%)',
-                            color: '#080d19',
+                            background: 'var(--brand-secondary)', color: 'var(--brand-secondary-text)',
                             border: 'none',
                             borderRadius: '24px',
                             padding: '10px 28px',
@@ -270,7 +269,7 @@ export function OrderPage() {
                             fontSize: '13px',
                             cursor: 'pointer',
                             width: 'fit-content',
-                            boxShadow: '0 0 18px rgba(0, 245, 212, 0.45)',
+                            boxShadow: '0 0 18px var(--brand-secondary)',
                             transition: 'transform 0.15s ease'
                         }}
                     >
@@ -341,7 +340,7 @@ export function OrderPage() {
                             import('../../helpers/telegram').then(m => m.hapticNotification('error'));
                         }
                     }}
-                    after={<span style={{ color: '#d4af37', fontSize: '16px', fontWeight: 'bold' }}>∨</span>}
+                    after={<span style={{ color: 'var(--brand-primary)', fontSize: '16px', fontWeight: 'bold' }}>∨</span>}
                 >
                     <span style={{ fontWeight: selectedCategory ? 600 : 400, color: '#ffffff' }}>Category</span>
                 </Cell>
@@ -354,7 +353,7 @@ export function OrderPage() {
                     onClick={() => {
                         if (selectedCategory) setShowServiceModal(true);
                     }}
-                    after={<span style={{ color: '#d4af37', fontSize: '16px', fontWeight: 'bold' }}>∨</span>}
+                    after={<span style={{ color: 'var(--brand-primary)', fontSize: '16px', fontWeight: 'bold' }}>∨</span>}
                 >
                     <span style={{ fontWeight: selectedService ? 600 : 400, color: '#ffffff' }}>Service</span>
                 </Cell>
@@ -387,7 +386,7 @@ export function OrderPage() {
                         </div>
                         <div className="order-details-card__row">
                             <span>Average Time</span>
-                            <span className="bold" style={{ color: 'var(--color-accent, #00f5d4)' }}>
+                            <span className="bold" style={{ color: 'var(--brand-secondary)' }}>
                                 {selectedService.averageTime || 'Not specified'}
                             </span>
                         </div>

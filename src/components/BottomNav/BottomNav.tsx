@@ -101,8 +101,8 @@ export function BottomNav() {
                                         width: '28px',
                                         height: '3px',
                                         borderRadius: '2px',
-                                        background: '#d4af37',
-                                        boxShadow: '0 0 8px rgba(212, 175, 55, 0.8)'
+                                        background: 'var(--brand-primary)',
+                                        boxShadow: '0 0 8px var(--brand-primary)'
                                     }} 
                                 />
                             )}
@@ -110,9 +110,9 @@ export function BottomNav() {
                                 <span 
                                     className={`bottom-nav__icon ${isActive ? 'bottom-nav__item--active' : ''} ${tab.id === 'history' && pulseHistory ? 'history-pulse' : ''}`} 
                                     style={isActive ? { 
-                                        color: '#00f5d4', 
+                                        color: 'var(--brand-secondary)',
                                         transform: 'scale(1.1)',
-                                        filter: 'drop-shadow(0 0 6px rgba(0, 245, 212, 0.7))',
+                                        filter: 'drop-shadow(0 0 6px var(--brand-secondary))',
                                         transition: 'all 0.15s ease'
                                     } : { 
                                         color: '#64748b' 

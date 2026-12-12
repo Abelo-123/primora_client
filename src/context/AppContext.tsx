@@ -15,6 +15,38 @@ import Swal from 'sweetalert2';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAverageTimes } from '../hooks/useAverageTimes';
 
+
+export const DEFAULT_BRAND_PRIMARY = '#ffd700';
+export const DEFAULT_BRAND_SECONDARY = '#00f5d4';
+function normalizeBrandColor(value: unknown, fallback: string): string {
+    const v = typeof value === 'string' ? value.trim().toLowerCase() : '';
+    return /^#[0-9a-f]{6}$/.test(v) ? v : fallback;
+}
+function readableBrandText(hex: string): string {
+    const c = normalizeBrandColor(hex, '#000000');
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55 ? '#080d19' : '#ffffff';
+}
+export function applyBrandColors(primaryValue: unknown, secondaryValue: unknown) {
+    const primary = normalizeBrandColor(primaryValue, DEFAULT_BRAND_PRIMARY);
+    const secondary = normalizeBrandColor(secondaryValue, DEFAULT_BRAND_SECONDARY);
+    const root = document.documentElement.style;
+    root.setProperty('--brand-primary', primary);
+    root.setProperty('--brand-secondary', secondary);
+    root.setProperty('--brand-primary-text', readableBrandText(primary));
+    root.setProperty('--brand-secondary-text', readableBrandText(secondary));
+    root.setProperty('--gold-primary', primary);
+    root.setProperty('--gold-border', primary);
+    root.setProperty('--cyan-accent', secondary);
+    root.setProperty('--accent', secondary);
+    root.setProperty('--accent-primary', secondary);
+    root.setProperty('--accent-secondary', primary);
+    root.setProperty('--accent-text', readableBrandText(secondary));
+    root.setProperty('--tg-accent', secondary);
+    root.setProperty('--tg-link', secondary);
+    return { primary, secondary };
+}
+
 interface AppState {
     user: UserProfile | null;
     isTelegramApp: boolean;
@@ -33,6 +65,8 @@ interface AppState {
     userCanOrder: boolean;
     marqueeText: string;
     botUsername: string;
+    brandPrimaryColor: string;
+    brandSecondaryColor: string;
     activeTab: TabId;
     toasts: ToastMessage[];
     isLoading: boolean;
@@ -146,6 +180,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         marqueeText: 'Welcome to Primora SMM!',
         topServicesIds: '',
         botUsername: 'Primora444_bot',
+        brandPrimaryColor: DEFAULT_BRAND_PRIMARY,
+        brandSecondaryColor: DEFAULT_BRAND_SECONDARY,
     });
 
     const refreshServices = useCallback(async () => {
@@ -275,7 +311,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
                             marqueeText: settingsData.marqueeText || 'Welcome to Primora SMM!',
                             topServicesIds: settingsData.topServicesIds || '',
                             botUsername: settingsData.botUsername || 'Primora444_bot',
+                            brandPrimaryColor: normalizeBrandColor(settingsData.brandPrimaryColor || settingsData.brand_primary_color, DEFAULT_BRAND_PRIMARY),
+                            brandSecondaryColor: normalizeBrandColor(settingsData.brandSecondaryColor || settingsData.brand_secondary_color, DEFAULT_BRAND_SECONDARY),
                         });
+                        applyBrandColors(settingsData.brandPrimaryColor || settingsData.brand_primary_color, settingsData.brandSecondaryColor || settingsData.brand_secondary_color);
                         if (settingsData.topServicesIds) {
                             const parsedIds = settingsData.topServicesIds
                                 .split(',')
@@ -354,7 +393,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
                                 marqueeText: settingsData.marqueeText || 'Welcome to Primora SMM!',
                                 topServicesIds: settingsData.topServicesIds || '',
                                 botUsername: settingsData.botUsername || 'Primora444_bot',
+                                brandPrimaryColor: normalizeBrandColor(settingsData.brandPrimaryColor || settingsData.brand_primary_color, DEFAULT_BRAND_PRIMARY),
+                                brandSecondaryColor: normalizeBrandColor(settingsData.brandSecondaryColor || settingsData.brand_secondary_color, DEFAULT_BRAND_SECONDARY),
                             });
+                            applyBrandColors(settingsData.brandPrimaryColor || settingsData.brand_primary_color, settingsData.brandSecondaryColor || settingsData.brand_secondary_color);
 
                             if (oldMultiplier !== settingsData.rateMultiplier) {
                                 queryClient.invalidateQueries({ queryKey: ['services'] });
@@ -646,6 +688,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         maintenanceMode: settings.maintenanceMode,
         userCanOrder: settings.userCanOrder,
         marqueeText: settings.marqueeText,
+        brandPrimaryColor: settings.brandPrimaryColor,
+        brandSecondaryColor: settings.brandSecondaryColor,
         botUsername: settings.botUsername,
         activeTab,
         toasts,

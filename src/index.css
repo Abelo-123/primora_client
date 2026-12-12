@@ -10,18 +10,22 @@
   --tg-subtitle: var(--tg-theme-subtitle-text-color, #94a3b8);
   
   /* 3. Luxury Accents */
-  --gold-primary: #ffd700;
-  --gold-border: #d4af37;
-  --gold-glow: rgba(255, 215, 0, 0.45);
-  --cyan-accent: #00f5d4;
-  --cyan-glow: rgba(0, 245, 212, 0.5);
+  --brand-primary: #ffd700;
+  --brand-secondary: #00f5d4;
+  --brand-primary-text: #080d19;
+  --brand-secondary-text: #080d19;
+  --gold-primary: var(--brand-primary);
+  --gold-border: var(--brand-primary);
+  --gold-glow: color-mix(in srgb, var(--brand-primary) 45%, transparent);
+  --cyan-accent: var(--brand-secondary);
+  --cyan-glow: color-mix(in srgb, var(--brand-secondary) 50%, transparent);
   --glass-card-bg: rgba(18, 26, 43, 0.7);
   --glass-card-border: rgba(255, 255, 255, 0.08);
 
   /* 4. Interactive/Brand */
-  --tg-accent: var(--tg-theme-button-color, #00f5d4);
+  --tg-accent: var(--brand-secondary);
   --tg-accent-text: var(--tg-theme-button-text-color, #080d19);
-  --tg-link: var(--tg-theme-link-color, #00f5d4);
+  --tg-link: var(--brand-secondary);
 
   /* 5. Faded Subtle Dividers */
   --tgui--divider: rgba(255, 255, 255, 0.03) !important;
@@ -38,10 +42,11 @@
   --card-bg: rgba(18, 26, 43, 0.7);
   --text-main: #ffffff;
   --text-muted: #8e9aaf;
-  --accent: #00f5d4;
-  --accent-text: #080d19;
+  --accent: var(--brand-secondary);
+  --accent-text: var(--brand-secondary-text);
   --divider: rgba(255, 255, 255, 0.03);
-  --accent-primary: #00f5d4;
+  --accent-primary: var(--brand-secondary);
+  --accent-secondary: var(--brand-primary);
   --surface-glass: rgba(18, 26, 43, 0.7);
   --surface-elevated: rgba(26, 37, 60, 0.85);
   --surface-glass-border: rgba(255, 255, 255, 0.03);
@@ -101,8 +106,8 @@ hr {
 }
 
 .primary-button {
-    background: linear-gradient(135deg, #00f5d4, #00b4d8) !important;
-    color: #080d19 !important;
+    background: var(--brand-secondary) !important;
+    color: var(--brand-secondary-text) !important;
     font-weight: 700 !important;
 }
 
@@ -144,14 +149,14 @@ html, body {
 /* Custom Visible Luxury Scrollbar strictly scoped to Modals (.custom-scrollbar) */
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: var(--accent, #00f5d4) rgba(0, 0, 0, 0.25);
+  scrollbar-color: var(--accent, var(--brand-secondary)) rgba(0, 0, 0, 0.25);
 }
 .custom-scrollbar::-webkit-scrollbar { width:6px; }
 .custom-scrollbar::-webkit-scrollbar-track { background:rgba(0, 0, 0, 0.25); border-radius:10px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background:linear-gradient(180deg, var(--accent, #00f5d4), #00b4d8); border-radius:10px; border:1px solid rgba(255,255,255,0.1); }
-.custom-scrollbar::-webkit-scrollbar-thumb:hover { background:#00f5d4; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background:var(--brand-secondary); border-radius:10px; border:1px solid rgba(255,255,255,0.1); }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background:var(--brand-secondary); }
 
-mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; padding:0 1px; }
+mark { background:color-mix(in srgb, var(--brand-secondary) 25%, transparent); color:#ffffff; border-radius:2px; padding:0 1px; }
 
 /* ─── Animations ─── */
 @keyframes spin { to { transform:rotate(360deg); } }
@@ -193,8 +198,8 @@ mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; paddin
   position: absolute;
   inset: -3px;
   border-radius: 50%;
-  border: 1.5px solid #d4af37;
-  box-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+  border: 1.5px solid var(--brand-primary);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--brand-primary) 30%, transparent);
   pointer-events: none;
 }
 .global-header__info { min-width:0; }
@@ -206,17 +211,17 @@ mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; paddin
   justify-content: center;
   width: 16px;
   height: 16px;
-  background: #ffd700;
-  color: #080d19;
+  background: var(--brand-primary);
+  color: var(--brand-primary-text);
   border-radius: 50%;
   font-size: 10px;
   font-weight: 800;
 }
 .global-header__balance { font-size:13px; color:#8e9aaf; font-weight:500; letter-spacing:0.03em; margin-top: 2px; }
 .global-header__add-funds-btn {
-  border: 1px solid #d4af37;
-  color: #ffd700;
-  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid var(--brand-primary);
+  color: var(--brand-primary);
+  background: color-mix(in srgb, var(--brand-primary) 8%, transparent);
   font-size: 11px;
   font-weight: 700;
   padding: 6px 14px;
@@ -227,7 +232,7 @@ mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; paddin
 }
 .global-header__add-funds-btn:active {
   transform: scale(0.95);
-  background: rgba(212, 175, 55, 0.2);
+  background: color-mix(in srgb, var(--brand-primary) 20%, transparent);
 }
 .global-header__actions { display:flex; align-items:center; gap:8px; }
 .global-header__action-btn {
@@ -239,7 +244,7 @@ mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; paddin
   position:relative; flex-shrink:0;
 }
 .global-header__action-btn:active { transform:scale(0.92); }
-.global-header__action-btn--search { color:#00f5d4; }
+.global-header__action-btn--search { color:var(--brand-secondary); }
 .global-header__badge {
   position:absolute; top:0; right:0; min-width:16px; height:16px; padding:0 4px;
   border-radius:8px; background:#ff4757; color:#fff;
@@ -259,7 +264,7 @@ mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; paddin
   overflow:hidden;
 }
 .news-ticker__badge {
-  color:#00f5d4;
+  color:var(--brand-secondary);
   background: transparent;
   padding:0;
   font-size:12px; font-weight:800; letter-spacing:0.08em; flex-shrink:0;
@@ -322,7 +327,7 @@ mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; paddin
 }
 
 .platform-card--active .platform-card__icon-wrapper {
-    border: 2px solid #ffd700;
+    border: 2px solid var(--brand-primary);
     background: rgba(255, 215, 0, 0.08);
     box-shadow: 0 0 16px rgba(255, 215, 0, 0.45), inset 0 0 8px rgba(255, 215, 0, 0.15);
 }
@@ -373,8 +378,8 @@ mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; paddin
   overflow:hidden; text-overflow:ellipsis;
   color:#ffffff;
 }
-.selection-card__chevron { color:#d4af37; flex-shrink:0; margin-left:var(--gap-sm); font-size: 16px; }
-.selection-card__action { font-size:12px; color:#00f5d4; font-weight:500; flex-shrink:0; margin-left:var(--gap-sm); }
+.selection-card__chevron { color:var(--brand-primary); flex-shrink:0; margin-left:var(--gap-sm); font-size: 16px; }
+.selection-card__action { font-size:12px; color:var(--brand-secondary); font-weight:500; flex-shrink:0; margin-left:var(--gap-sm); }
 
   display:flex; align-items:center; justify-content:space-between;
   cursor:pointer; transition:all var(--duration-fast);
@@ -492,8 +497,8 @@ mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; paddin
 }
 .filter-pill:active { transform:scale(0.94); }
 .filter-pill--active {
-  background:linear-gradient(135deg,rgba(124,92,252,0.2),rgba(91,141,239,0.15));
-  border-color:rgba(124,92,252,0.4); color:var(--accent-primary);
+  background:var(--brand-secondary);
+  border-color:var(--brand-secondary); color:var(--brand-secondary-text);
 }
 .history-actions { display:flex; gap:var(--gap-xs); flex-shrink:0; }
 .history-action-btn {
@@ -1689,7 +1694,7 @@ mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; paddin
 }
 /* Primora bug-fix pass 2026-12-11: dark design must stay readable in light Telegram themes */
 .primora-empty-state{padding:40px 20px;text-align:center;color:#cbd5e1;font-size:14px;line-height:1.5}
-.primora-retry-btn{margin-top:14px;padding:10px 18px;border:0;border-radius:10px;background:#00f5d4;color:#080d19;font-weight:700;cursor:pointer}
+.primora-retry-btn{margin-top:14px;padding:10px 18px;border:0;border-radius:10px;background:var(--brand-secondary);color:var(--brand-secondary-text);font-weight:700;cursor:pointer}
 .modal-search-input{border:1px solid rgba(255,255,255,.28)!important;background:rgba(255,255,255,.08)!important;color:#fff!important}
 .modal-search-input input{color:#fff!important}
 .modal-search-input input::placeholder{color:#94a3b8!important}
@@ -1697,7 +1702,7 @@ mark { background:rgba(0,245,212,0.25); color:#ffffff; border-radius:2px; paddin
 .news-ticker__text{color:#e2e8f0!important;animation:primora-ticker 18s linear infinite}
 @keyframes primora-ticker{0%{transform:translateX(20%)}100%{transform:translateX(-100%)}}
 .platform-card__label{color:#cbd5e1!important}
-.platform-card--active .platform-card__label{color:#ffd700!important}
+.platform-card--active .platform-card__label{color:var(--brand-primary)!important}
 .top-toast-container{top:calc(env(safe-area-inset-top,0px) + 76px)!important;z-index:10001!important}
 .history-filter-row{padding-left:16px!important;padding-right:16px!important}
 .filter-row{padding:2px 2px 6px!important}

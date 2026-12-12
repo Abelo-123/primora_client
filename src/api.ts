@@ -315,6 +315,10 @@ export interface AppSettings {
     marqueeText: string;
     topServicesIds: string;
     botUsername?: string;
+    brandPrimaryColor?: string;
+    brand_primary_color?: string;
+    brandSecondaryColor?: string;
+    brand_secondary_color?: string;
 }
 
 export async function getSettings(useCache = true, forceRefresh = false): Promise<AppSettings> {
@@ -346,6 +350,10 @@ export async function getSettings(useCache = true, forceRefresh = false): Promis
             marqueeText: 'Welcome to Primora SMM!',
             topServicesIds: '',
             botUsername: 'Primora444_bot',
+            brandPrimaryColor: '#ffd700',
+            brand_primary_color: '#ffd700',
+            brandSecondaryColor: '#00f5d4',
+            brand_secondary_color: '#00f5d4',
         };
     }
 }
