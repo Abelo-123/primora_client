@@ -303,6 +303,8 @@ export interface AppSettings {
     rateMultiplier: number;
     resellerMultiplier?: number;
     adminMargin?: number;
+    profitPercent?: number;
+    discountPercent?: number;
     panelMargin?: number;
     profitMargin?: number;
     admin_margin?: number;
