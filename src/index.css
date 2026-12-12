@@ -1755,8 +1755,8 @@ mark { background:color-mix(in srgb, var(--brand-secondary) 25%, transparent); c
 .order-page-wrapper, .history-page, .deposit-page-wrapper, .more-page {
   color: var(--page-text, #fff);
 }
-.global-header__name { color: var(--block-text, var(--page-text, #fff)) !important; }
-.global-header__balance { color: var(--page-muted, #8e9aaf) !important; }
+.global-header__name { color: var(--block-text, var(--page-text, #fff)); }
+.global-header__balance { color: var(--page-muted, #8e9aaf); }
 .global-header__action-btn {
   background: var(--page-icon-bg, rgba(18,26,43,.72)) !important;
   border: 1px solid var(--page-border, rgba(255,255,255,.12)) !important;
@@ -1838,3 +1838,16 @@ html[data-theme="dark"] select,html[data-theme="dark"] input,html[data-theme="da
 .withdraw-modal input,.withdraw-modal select{background:var(--modal-input)!important;color:var(--modal-card-text)!important;border:1px solid var(--modal-border)!important}
 .withdraw-modal label{color:var(--modal-card-muted)!important}
 mark{color:var(--modal-text)}
+
+/* Header profile element customization: order/avatar/verified/balance/custom icons */
+.global-header--custom{flex-direction:column;align-items:stretch;justify-content:flex-start}
+.global-header__row{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
+.global-header__row .global-header__info{flex:1 1 auto;min-width:0}
+.global-header__below{margin-top:4px}
+.global-header__verified-corner{position:absolute;right:-4px;bottom:-4px;display:inline-flex;z-index:2}
+.global-header__verified-badge svg{stroke:currentColor}
+.global-header__custom-btn{border:1px solid var(--page-border,rgba(255,255,255,.12));background:var(--page-icon-bg,rgba(18,26,43,.72));color:var(--block-icon,var(--page-text,#cbd5e1));border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;flex:0 0 auto;box-sizing:border-box}
+.global-header__custom-btn:active{transform:scale(.94)}
+.global-header__custom-label{font-size:11px;font-weight:700;white-space:nowrap}
+.global-header__name{color:var(--page-text,#fff)}
+.global-header__balance{color:var(--page-muted,#8e9aaf)}
