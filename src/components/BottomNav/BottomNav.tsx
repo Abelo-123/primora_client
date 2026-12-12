@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import type { TabId } from '../../types';
 import { hapticSelection } from '../../helpers/telegram';
 import { Tabbar } from '@telegram-apps/telegram-ui';
+import { ensureContrast } from '../../contrast';
 
 const TAB_ICONS: Record<string, JSX.Element> = {
     star: (<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.82 5.82 22 7 14.14 2 9.27l6.91-1.01z"/></svg>),
@@ -65,7 +66,11 @@ export function BottomNav() {
     const visibleTabs = customization.tabs.filter(t => t.visible && (t.id !== 'deposit' || customization.features.deposit)).map(t => {
         const base = TABS.find(x => x.id === t.id) || TABS[0];
         const icon = TAB_ICONS[t.icon] || TABS.find(x => x.iconName === t.icon)?.icon || base.icon;
-        return { id: t.id as TabId, label: t.label, icon, textColor: t.textColor, bgColor: t.bgColor, activeColor: t.activeColor, iconColor: t.iconColor, font: t.font, height: t.height };
+        const bg = t.bgColor || '#0d1526';
+        return { id: t.id as TabId, label: t.label, icon,
+            textColor: ensureContrast(t.textColor, bg, 4.5, '#94a3b8'), bgColor: t.bgColor,
+            activeColor: ensureContrast(t.activeColor, bg, 4.5, '#00f5d4'),
+            iconColor: ensureContrast(t.iconColor, bg, 3.5, '#94a3b8'), font: t.font, height: t.height };
     });
     const [pulseHistory, setPulseHistory] = useState(localStorage.getItem('pulseHistoryTab') === 'true');
 
