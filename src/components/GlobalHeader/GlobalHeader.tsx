@@ -48,7 +48,7 @@ export function GlobalHeader({ onSearchClick, onNotificationClick, block }: Prop
                         </span>
                         )}
                     </div>
-                    <div className="global-header__balance" style={bc?.text ? { color: bc.text, opacity: 0.75 } : undefined}>
+                    <div className="global-header__balance" style={{ color: bc?.text || 'var(--page-muted, #8e9aaf)' }}>
                         {isSyncingBalance || user?.balance == null ? (
                             <BadgeSkeleton width={72} height={18} />
                         ) : (
@@ -73,7 +73,7 @@ export function GlobalHeader({ onSearchClick, onNotificationClick, block }: Prop
                         mode="plain"
                         className="global-header__action-btn"
                         onClick={onNotificationClick}
-                        style={{ padding: 8, color: bc?.icon || undefined }}
+                        style={{ padding: 8, color: bc?.icon || 'var(--page-text, #fff)' }}
                     >
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -92,7 +92,7 @@ export function GlobalHeader({ onSearchClick, onNotificationClick, block }: Prop
                     mode="plain"
                     className="global-header__action-btn global-header__action-btn--search"
                     onClick={onSearchClick}
-                    style={{ padding: 8, color: bc?.icon || 'var(--accent-secondary)' }}
+                    style={{ padding: 8, color: bc?.icon || 'var(--brand-secondary)' }}
                 >
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <circle cx="11" cy="11" r="8" />
