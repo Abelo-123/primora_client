@@ -605,11 +605,40 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
             </Section>
         ) : null,
         settings: (block: any) => simpleRow(block, 'Telegram theme colors', () => setShowColorsModal(true)),
-        theme: (block: any) => simpleRow(block, `${effectiveTheme === 'dark' ? 'Black' : 'Light'} · ${themePreference === 'system' ? 'Auto (Telegram)' : themePreference === 'dark' ? 'Black' : 'Light'}`, () => {
-            const next = themePreference === 'system' ? 'light' : themePreference === 'light' ? 'dark' : 'system';
-            setThemePreference(next);
-            showToast('info', `Theme: ${next === 'system' ? 'Auto (Telegram)' : next === 'dark' ? 'Black' : 'Light'}`);
-        }),
+        theme: (block: any) => (
+            <section className="theme-mode-card" aria-label={block.label || 'Theme'}>
+                <div className="theme-mode-card__head">
+                    <span>{block.label || 'Theme'}</span>
+                    <small>{effectiveTheme === 'dark' ? 'Black now' : 'Light now'}</small>
+                </div>
+                <div className="theme-mode-segmented" role="radiogroup" aria-label="Theme mode">
+                    {([
+                        ['system', 'Auto Telegram'],
+                        ['light', 'Light'],
+                        ['dark', 'Black'],
+                    ] as const).map(([value, label]) => (
+                        <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={themePreference === value}
+                            className={themePreference === value ? 'theme-mode-segmented__btn theme-mode-segmented__btn--active' : 'theme-mode-segmented__btn'}
+                            onClick={() => {
+                                setThemePreference(value);
+                                showToast('info', `Theme: ${label}`);
+                            }}
+                        >
+                            {themePreference === value ? '✓ ' : ''}{label}
+                        </button>
+                    ))}
+                </div>
+                <p className="theme-mode-card__hint">
+                    {themePreference === 'system'
+                        ? 'Follows your Telegram theme.'
+                        : `Always ${themePreference === 'dark' ? 'Black' : 'Light'}, saved on this device.`}
+                </p>
+            </section>
+        ),
         language: (block: any) => simpleRow(block, languagePref === 'am' ? 'አማርኛ' : 'English', () => {
             const next = languagePref === 'am' ? 'en' : 'am';
             setLanguagePref(next);
@@ -625,7 +654,7 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
 
     return (
         <div className="more-page" style={pageStyleProps(customization.layout.pageStyles.more)}>
-            {renderLayoutBlocks(customization.layout.pages.more, blocks)}
+            {renderLayoutBlocks(customization.layout.pages.more, blocks, ['theme'])}
             {showWithdrawModal && (
                 <div className="withdraw-modal" style={{
                     position: 'fixed',
