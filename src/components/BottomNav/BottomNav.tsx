@@ -106,6 +106,8 @@ export function BottomNav() {
                             text={(<span style={{
                                 color: isActive ? (tab.activeColor || tab.textColor || undefined) : (tab.textColor || undefined),
                                 fontSize: tab.font && tab.font !== 1 ? `${Math.round(11 * tab.font)}px` : undefined,
+                                display: 'block', maxWidth: '100%', overflow: 'hidden',
+                                textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                             }}>{tab.label}</span>) as any}
                             onClick={() => handleTabClick(tab.id)}
                             style={{ position: 'relative', background: tab.bgColor || undefined, minHeight: tab.height || undefined, color: tab.textColor || undefined }}

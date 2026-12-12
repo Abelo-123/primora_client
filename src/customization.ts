@@ -51,15 +51,21 @@ export function validColor(v: any): string {
   if (s === 'transparent') return s;
   return '';
 }
-// Font may arrive as a scale (0.8-1.6), a percent (80-160), or px (11-24).
-export function normalizeFontScale(v: any, fallback = 1): number {
+// Canonical stored font is a percent (50-180, 100 = normal). It may also
+// arrive as a scale (0.5-1.8) or admin px (blocks base 14px up to 36,
+// tabs base 12px up to 20). Exact 70 is the corrupted legacy value (px
+// input clamped at the old backend 70 floor on publish), so it reads as
+// 100% here even before the backend migration rewrites it.
+export function normalizeFontScale(v: any, fallback = 1, pxBase = 14, pxMax = 36): number {
   if (v == null || v === '') return fallback;
   const s = String(v).trim();
   const n = Number(s.replace(/%$/, ''));
   if (!Number.isFinite(n) || n <= 0) return fallback;
-  if (s.endsWith('%') || n > 30) return clamp(n / 100, 0.7, 1.8, fallback);
-  if (n > 3) return clamp(n / 14, 0.7, 1.8, fallback); // px size, 14px = 1
-  return clamp(n, 0.7, 1.8, fallback);
+  if (s.endsWith('%')) return clamp(n / 100, 0.5, 1.8, fallback);
+  if (n === 70) return 1;
+  if (n > pxMax) return clamp(n / 100, 0.5, 1.8, fallback); // percent
+  if (n > 3) return clamp(n / pxBase, 0.5, 1.8, fallback); // px size
+  return clamp(n, 0.5, 1.8, fallback);
 }
 function normalizeWidth(v: any): string {
   if (v == null || v === '') return '100%';
@@ -308,7 +314,7 @@ export function normalizeCustomization(input: any, base: AppCustomization = DEFA
       ...t,
       textColor: validColor(t.textColor), bgColor: validColor(t.bgColor),
       activeColor: validColor(t.activeColor), iconColor: validColor(t.iconColor),
-      font: normalizeFontScale(t.font ?? t.fontScale ?? t.fontSize, 1),
+      font: normalizeFontScale(t.font ?? t.fontScale ?? t.fontSize, 1, 12, 20),
       height: clamp(t.height, 0, 96, 0),
     })),
     news,

@@ -8,8 +8,12 @@ import { CUSTOM_BLOCK_TYPES, type LayoutBlockData, type PageStyle } from '../cus
 export function blockStyle(block: LayoutBlockData): CSSProperties {
   const { colors } = block;
   const style: Record<string, any> = {
-    width: block.width,
+    // A 100%-wide block with side margins would overflow its page by
+    // twice the margin; shrink the width to fit inside instead.
+    width: block.width === '100%' && block.margin
+      ? `calc(100% - ${block.margin * 2}px)` : block.width,
     maxWidth: '100%',
+    minWidth: 0,
     boxSizing: 'border-box',
     alignSelf: block.align === 'left' ? 'flex-start'
       : block.align === 'right' ? 'flex-end'
@@ -40,6 +44,10 @@ export function blockStyle(block: LayoutBlockData): CSSProperties {
 
 export function pageStyleProps(style: PageStyle): CSSProperties {
   return {
+    boxSizing: 'border-box',
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
     background: style.bg || undefined,
     color: style.text || undefined,
     padding: style.padding || undefined,
@@ -94,7 +102,7 @@ export function useBlockAction() {
 export function CustomBlock({ block }: { block: LayoutBlockData }) {
   const runAction = useBlockAction();
   const clickable = !!(block.action || block.url);
-  const inner: CSSProperties = { margin: '0 16px', boxSizing: 'border-box' };
+  const inner: CSSProperties = { margin: '0 16px', boxSizing: 'border-box', minWidth: 0, maxWidth: 'calc(100% - 32px)', overflowWrap: 'anywhere' };
 
   if (block.type === 'spacer') {
     return <div style={{ height: block.height || 24 }} aria-hidden="true" />;

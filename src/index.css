@@ -1720,3 +1720,30 @@ mark { background:color-mix(in srgb, var(--brand-secondary) 25%, transparent); c
 .platform-card__icon-wrapper--custom-bg{background:var(--social-bg)!important}
 .platform-card__label--custom{color:var(--social-text)!important}
 .platform-card--custom-icon svg path{fill:var(--social-icon)!important}
+
+/* Customer layout overlap fix: header/social/news inside builder blocks
+   (published Sandstone layout: page padding + block padding/margin on top
+   of each component's own inset). Nothing may push past the block edge:
+   flex children shrink, long text ellipsizes, social columns share the
+   row evenly. Colors are untouched. */
+.layout-block{box-sizing:border-box;min-width:0;max-width:100%}
+.layout-block .global-header{padding:12px 2px 8px}
+.layout-block .news-ticker{margin:0}
+.layout-block .platform-grid{margin:0!important;padding:14px 8px!important}
+.global-header{box-sizing:border-box;width:100%;max-width:100%;min-width:0;gap:8px}
+.global-header__left{flex:1 1 auto;min-width:0}
+.global-header__avatar-wrapper{flex:0 0 auto}
+.global-header__info{flex:1 1 auto;min-width:0}
+.global-header__name-row{min-width:0}
+.global-header__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.global-header__verified-badge{flex:0 0 auto}
+.global-header__balance{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.global-header__add-funds-btn{flex:0 1 auto;min-width:0;max-width:36%;padding:6px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.global-header__actions{flex:0 0 auto;gap:6px}
+.news-ticker{box-sizing:border-box;max-width:100%;min-width:0}
+.news-ticker__badge{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.news-ticker__text-wrapper{flex:1 1 auto;min-width:0}
+.platform-grid{box-sizing:border-box;max-width:100%;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.platform-card{box-sizing:border-box;min-width:0;max-width:100%}
+.platform-card__icon-wrapper{width:min(56px,100%);height:auto;aspect-ratio:1}
+.platform-card__label{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis}
