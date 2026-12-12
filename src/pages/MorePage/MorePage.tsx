@@ -26,7 +26,7 @@ const tgColors = [
 
 export function MorePage({ header }: { header: (block: any) => React.ReactNode }) {
     const {
-        user, setUser, showToast, refreshAlerts, customization
+        user, setUser, showToast, refreshAlerts, customization, effectiveTheme, themePreference, setThemePreference
     } = useApp();
 
 
@@ -47,7 +47,6 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
     const [withdrawAmount, setWithdrawAmount] = useState('');
     const [isRequestingWithdrawal, setIsRequestingWithdrawal] = useState(false);
     const [showColorsModal, setShowColorsModal] = useState(false);
-    const [themePref, setThemePref] = useState(localStorage.getItem('app-theme') || 'auto');
     const [languagePref, setLanguagePref] = useState(localStorage.getItem('app-language') || 'en');
 
 
@@ -596,11 +595,10 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
             </Section>
         ) : null,
         settings: (block: any) => simpleRow(block, 'Telegram theme colors', () => setShowColorsModal(true)),
-        theme: (block: any) => simpleRow(block, `Current: ${themePref}`, () => {
-            const next = themePref === 'auto' ? 'dark' : themePref === 'dark' ? 'light' : 'auto';
-            setThemePref(next);
-            localStorage.setItem('app-theme', next);
-            showToast('info', `Theme preference: ${next}`);
+        theme: (block: any) => simpleRow(block, `${effectiveTheme === 'dark' ? 'Dark' : 'Light'} · ${themePreference === 'system' ? 'Auto (Telegram/device)' : themePreference}`, () => {
+            const next = themePreference === 'system' ? 'dark' : themePreference === 'dark' ? 'light' : 'system';
+            setThemePreference(next);
+            showToast('info', `Theme: ${next === 'system' ? 'Auto' : next}`);
         }),
         language: (block: any) => simpleRow(block, languagePref === 'am' ? 'አማርኛ' : 'English', () => {
             const next = languagePref === 'am' ? 'en' : 'am';
