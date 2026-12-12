@@ -133,7 +133,7 @@ export const DEFAULT_PAGE_BLOCKS: Record<PageId, LayoutBlockData[]> = {
     makeBlock('logout', 'Logout', { visible: false }),
   ],
 };
-const defaultPageStyle = (): PageStyle => ({ bg: '', text: '', padding: 0, gap: 12 });
+const defaultPageStyle = (): PageStyle => ({ bg: '', text: '', padding: 0, gap: 0 });
 
 export const DEFAULT_CUSTOMIZATION: AppCustomization = {
   version: 2,
