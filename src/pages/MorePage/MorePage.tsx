@@ -653,7 +653,7 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
     };
 
     return (
-        <div className="more-page" style={pageStyleProps(customization.layout.pageStyles.more)}>
+        <div className="more-page" style={pageStyleProps(customization.layout.pageStyles.more, effectiveTheme)}>
             {renderLayoutBlocks(customization.layout.pages.more, blocks, ['theme'])}
             {showWithdrawModal && (
                 <div className="withdraw-modal" style={{
