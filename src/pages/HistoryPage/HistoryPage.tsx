@@ -79,7 +79,7 @@ function TruncatedLink({ link }: { link: string }) {
 }
 
 export function HistoryPage({ header }: { header: (block: any) => React.ReactNode }) {
-    const { orders, showToast, refreshOrders, setActiveTab, isSyncingOrders, customization } = useApp();
+    const { orders, showToast, refreshOrders, setActiveTab, isSyncingOrders, customization, effectiveTheme } = useApp();
     const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
     const [search, setSearch] = useState('');
     const deferredSearch = useDeferredValue(search);
@@ -305,7 +305,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
     };
 
     return (
-        <div className="history-page" style={pageStyleProps(customization.layout.pageStyles.history)}>
+        <div className="history-page" style={pageStyleProps(customization.layout.pageStyles.history, effectiveTheme)}>
             {renderLayoutBlocks(customization.layout.pages.history, blocks, showSearch ? ['search'] : [])}
         </div>
     );
