@@ -1747,3 +1747,63 @@ mark { background:color-mix(in srgb, var(--brand-secondary) 25%, transparent); c
 .platform-card{box-sizing:border-box;min-width:0;max-width:100%}
 .platform-card__icon-wrapper{width:min(56px,100%);height:auto;aspect-ratio:1}
 .platform-card__label{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* Published-theme contrast fix: pageStyleProps derives --page-* from the
+   admin's page background and contrast-checks foregrounds. Components must
+   use those variables instead of hardcoded dark-theme white/pale colors,
+   so light templates (Sandstone) stay readable and dark ones are unchanged. */
+.order-page-wrapper, .history-page, .deposit-page-wrapper, .more-page {
+  color: var(--page-text, #fff);
+}
+.global-header__name { color: var(--block-text, var(--page-text, #fff)) !important; }
+.global-header__balance { color: var(--page-muted, #8e9aaf) !important; }
+.global-header__action-btn {
+  background: var(--page-icon-bg, rgba(18,26,43,.72)) !important;
+  border: 1px solid var(--page-border, rgba(255,255,255,.12)) !important;
+  color: var(--block-icon, var(--page-text, #cbd5e1)) !important;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+.global-header__action-btn svg { stroke: currentColor !important; fill: none !important; }
+.global-header__action-btn--search { color: var(--block-icon, var(--brand-secondary)) !important; }
+.news-ticker {
+  background: var(--block-bg, var(--page-card, #0e1626)) !important;
+  border: 1px solid var(--block-border, var(--page-border, rgba(255,255,255,.1))) !important;
+  color: var(--block-text, var(--page-card-text, #e2e8f0));
+}
+.news-ticker__badge { color: var(--block-accent, var(--brand-secondary)) !important; }
+.news-ticker__text { color: var(--block-text, var(--page-card-text, #e2e8f0)) !important; animation: none !important; }
+.news-ticker--static .news-ticker__text-wrapper { overflow: visible; }
+.news-ticker__text--static {
+  white-space: normal !important; overflow-wrap: anywhere; line-height: 1.35;
+  display: block; padding: 2px 0;
+}
+.news-ticker__track {
+  display: inline-flex; gap: 48px; white-space: nowrap; will-change: transform;
+  animation-name: primora-news-scroll; animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes primora-news-scroll { 0% { transform: translateX(0); } 100% { transform: translateX(calc(-50% - 24px)); } }
+.platform-grid, .selection-section {
+  background: var(--page-card, rgba(18,26,43,.7)) !important;
+  background-color: var(--page-card, rgba(18,26,43,.7)) !important;
+  border: 1px solid var(--page-border, rgba(255,255,255,.08)) !important;
+  box-shadow: 0 1px 5px rgba(0,0,0,.06);
+}
+.platform-card__icon-wrapper {
+  background: var(--social-bg, var(--page-icon-bg, rgba(255,255,255,.05))) !important;
+  border: 1px solid var(--page-border, rgba(255,255,255,.1)) !important;
+}
+.platform-card__label { color: var(--social-text, var(--page-card-text, #cbd5e1)) !important; font-weight: 600; }
+.platform-card--active .platform-card__label { color: var(--brand-primary) !important; font-weight: 800; }
+.selection-section, .selection-section [class*="cell"], .selection-section [class*="Cell"] {
+  color: var(--block-text, var(--page-card-text, #fff)) !important;
+}
+.selection-subtitle {
+  color: var(--page-card-muted, #94a3b8) !important;
+  font-size: 13px; font-weight: 500; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%;
+}
+.selection-section input::placeholder, .order-page-wrapper input::placeholder,
+.history-page input::placeholder, .deposit-page-wrapper input::placeholder,
+.more-page input::placeholder { color: var(--page-card-muted, #94a3b8) !important; opacity: 1; }
+.bottom-nav__icon { font-weight: 700; }

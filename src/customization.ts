@@ -23,8 +23,18 @@ export interface LayoutBlockData {
   colors: BlockColors;
 }
 export interface PageStyle { bg: string; text: string; padding: number; gap: number }
+export type ThemeMode = 'dark' | 'light';
+export type ThemePreference = 'system' | ThemeMode;
+export interface ThemeVariant {
+  brandPrimaryColor: string; brandSecondaryColor: string;
+  socials: SocialCustom[]; tabs: TabCustom[];
+  news: AppCustomization['news']; profileButton: AppCustomization['profileButton'];
+  invite: AppCustomization['invite']; features: Record<string, boolean>;
+  layout: AppCustomization['layout'];
+}
 export interface AppCustomization {
   version: number;
+  appearance?: { mode: ThemePreference; dark: ThemeVariant; light: ThemeVariant };
   socials: SocialCustom[];
   tabs: TabCustom[];
   news: { mode: 'scrolling' | 'static' | 'hidden'; label: string; text: string; speed: number };
@@ -134,7 +144,7 @@ export const DEFAULT_PAGE_BLOCKS: Record<PageId, LayoutBlockData[]> = {
     makeBlock('terms', 'Terms and Conditions'),
     makeBlock('withdraw', 'Withdraw', { visible: false }),
     makeBlock('settings', 'Settings', { visible: false }),
-    makeBlock('theme', 'Theme', { visible: false }),
+    makeBlock('theme', 'Theme'),
     makeBlock('language', 'Language', { visible: false }),
     makeBlock('logout', 'Logout', { visible: false }),
   ],
@@ -249,7 +259,7 @@ function normalizePageStyle(raw: any, base: PageStyle = defaultPageStyle()): Pag
 // field by field, and anything the config omits keeps the template value
 // instead of snapping back to the Primora defaults. With no base this behaves
 // exactly as before (DEFAULT_CUSTOMIZATION).
-export function normalizeCustomization(input: any, base: AppCustomization = DEFAULT_CUSTOMIZATION): AppCustomization {
+function normalizeCustomizationCore(input: any, base: AppCustomization = DEFAULT_CUSTOMIZATION): AppCustomization {
   const d = base;
   if (!input || typeof input !== 'object') return JSON.parse(JSON.stringify(d)) as AppCustomization;
   const mergeList = (list: any, defaults: any[], forceVisibleId?: string) => {
@@ -304,7 +314,7 @@ export function normalizeCustomization(input: any, base: AppCustomization = DEFA
   }
 
   return {
-    version: 2,
+    version: 3,
     socials: mergeList(input.socials, d.socials).map((s: any) => ({
       ...s,
       target: safeHttpsUrl(s.target),
@@ -329,4 +339,78 @@ export function normalizeCustomization(input: any, base: AppCustomization = DEFA
     features: { ...d.features, ...(input.features || {}) },
     layout: { pages, pageStyles },
   };
+}
+
+
+// ── Dark / light appearance variants ─────────────────────────────────
+// Admin picks a separate template/layout for dark and light per reseller.
+// Customer follows Telegram/device (system) unless the user toggles in More.
+const cloneC = (c: AppCustomization): AppCustomization => JSON.parse(JSON.stringify(c));
+function isLightHex(hex: string): boolean {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return false;
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255);
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55;
+}
+export function recolorVariant(source: AppCustomization, mode: ThemeMode): ThemeVariant {
+  const c = cloneC(source);
+  const light = mode === 'light';
+  const pageBg = light ? '#fff7ed' : '#080d19';
+  const pageText = light ? '#1c1917' : '#ffffff';
+  const cardBg = light ? '#ffffff' : '#101827';
+  const border = light ? '#fdba74' : '#2a3650';
+  const primary = light ? '#b45309' : '#ffd700';
+  const secondary = light ? '#0f766e' : '#00f5d4';
+  for (const page of ['order', 'history', 'deposit', 'more'] as PageId[]) {
+    c.layout.pageStyles[page] = { ...c.layout.pageStyles[page], bg: pageBg, text: pageText,
+      padding: c.layout.pageStyles[page].padding || 12, gap: c.layout.pageStyles[page].gap || 10 };
+    c.layout.pages[page] = c.layout.pages[page].map(b => ({
+      ...b,
+      colors: ['header', 'news', 'socials', 'text', 'spacer', 'divider'].includes(b.type)
+        ? { text: pageText, bg: b.type === 'news' ? cardBg : '', border: b.type === 'news' ? border : '', accent: secondary, icon: secondary }
+        : { text: pageText, bg: cardBg, border, accent: secondary, icon: secondary },
+    }));
+  }
+  c.tabs = c.tabs.map(t => ({ ...t, bgColor: light ? '#ffedd5' : '#0d1526',
+    textColor: light ? '#57534e' : '#94a3b8', activeColor: light ? '#9a3412' : secondary, iconColor: secondary }));
+  c.socials = c.socials.map(x => ({ ...x, bgColor: cardBg, textColor: pageText, iconColor: secondary }));
+  return { brandPrimaryColor: primary, brandSecondaryColor: secondary,
+    socials: c.socials, tabs: c.tabs, news: c.news, profileButton: c.profileButton,
+    invite: c.invite, features: c.features, layout: c.layout };
+}
+function variantFromCore(c: AppCustomization, primary: string, secondary: string): ThemeVariant {
+  return { brandPrimaryColor: primary, brandSecondaryColor: secondary, socials: c.socials,
+    tabs: c.tabs, news: c.news, profileButton: c.profileButton, invite: c.invite,
+    features: c.features, layout: c.layout };
+}
+export function normalizeCustomization(input: any, base: AppCustomization = DEFAULT_CUSTOMIZATION): AppCustomization {
+  const core = normalizeCustomizationCore(input, base);
+  const appearanceIn = (input && typeof input === 'object' && input.appearance) || {};
+  const mode: ThemePreference = ['system', 'dark', 'light'].includes(appearanceIn.mode) ? appearanceIn.mode : 'system';
+  const legacyLight = isLightHex(core.layout.pageStyles.order.bg);
+  const normalizeVariant = (raw: any, fallback: ThemeVariant): ThemeVariant => {
+    if (!raw || typeof raw !== 'object' || !Object.keys(raw).length) return fallback;
+    const vc = normalizeCustomizationCore(raw, { ...core, socials: fallback.socials, tabs: fallback.tabs,
+      news: fallback.news, profileButton: fallback.profileButton, invite: fallback.invite,
+      features: fallback.features, layout: fallback.layout });
+    return variantFromCore(vc,
+      validColor(raw.brandPrimaryColor ?? raw.brand_primary_color) || fallback.brandPrimaryColor,
+      validColor(raw.brandSecondaryColor ?? raw.brand_secondary_color) || fallback.brandSecondaryColor);
+  };
+  const darkFallback = legacyLight ? recolorVariant(core, 'dark')
+    : variantFromCore(core, '#ffd700', '#00f5d4');
+  const lightFallback = legacyLight ? variantFromCore(core, '#b45309', '#0f766e')
+    : recolorVariant(core, 'light');
+  core.appearance = {
+    mode,
+    dark: normalizeVariant(appearanceIn.dark, darkFallback),
+    light: normalizeVariant(appearanceIn.light, lightFallback),
+  };
+  return core;
+}
+export function customizationForMode(c: AppCustomization, mode: ThemeMode): AppCustomization {
+  const v = c.appearance?.[mode];
+  if (!v) return c;
+  return { ...c, socials: v.socials, tabs: v.tabs, news: v.news,
+    profileButton: v.profileButton, invite: v.invite, features: v.features, layout: v.layout };
 }
