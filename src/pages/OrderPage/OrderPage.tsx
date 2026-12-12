@@ -234,7 +234,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
 
     const blocks = {
         header: (block: any) => header(block),
-        news: (block: any) => (customization.news.mode !== 'hidden' || holidayActive) ? <NewsTicker block={block} /> : null,
+        news: (block: any) => (customization.news.mode !== 'disabled' || holidayActive) ? <NewsTicker block={block} /> : null,
         verify: (block: any) => customization.features.verifyPhone && !user?.phone_verified ? (<>
             {/* ─── Phone Verification Banner ─── */}
             {customization.features.verifyPhone && !user?.phone_verified && (
