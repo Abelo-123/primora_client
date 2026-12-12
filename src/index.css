@@ -1710,3 +1710,13 @@ mark { background:color-mix(in srgb, var(--brand-secondary) 25%, transparent); c
 .preset-btn{color:#e2e8f0!important;border:1px solid rgba(255,255,255,.22)!important;background:rgba(255,255,255,.06)!important}
 .empty-state__title{color:#e2e8f0!important}
 .loading-overlay{background:#080d19!important}
+
+/* Layout builder v2 blocks */
+.layout-block{width:100%;min-width:0}
+.layout-block .news-ticker--custom{background:var(--block-bg,transparent)!important;border:1px solid var(--block-border,transparent)!important}
+.layout-block .news-ticker--custom .news-ticker__badge{color:var(--block-accent,var(--brand-secondary))!important}
+.layout-block .news-ticker--custom .news-ticker__text{color:var(--block-text,#e2e8f0)!important}
+.platform-card--custom-bg{background:var(--social-bg)!important;border-radius:14px!important}
+.platform-card__icon-wrapper--custom-bg{background:var(--social-bg)!important}
+.platform-card__label--custom{color:var(--social-text)!important}
+.platform-card--custom-icon svg path{fill:var(--social-icon)!important}

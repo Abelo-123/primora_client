@@ -1,0 +1,188 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { useApp } from '../context/AppContext';
+import { CUSTOM_BLOCK_TYPES, type LayoutBlockData, type PageStyle } from '../customization';
+
+// Wrapper applying one builder block's size/spacing/colors around the
+// existing functional UI. Colors are exposed as CSS vars so inner
+// components (header, news, socials) can pick them up.
+export function blockStyle(block: LayoutBlockData): CSSProperties {
+  const { colors } = block;
+  const style: Record<string, any> = {
+    width: block.width,
+    maxWidth: '100%',
+    boxSizing: 'border-box',
+    alignSelf: block.align === 'left' ? 'flex-start'
+      : block.align === 'right' ? 'flex-end'
+      : block.align === 'center' ? 'center' : 'stretch',
+    textAlign: block.align === 'stretch' ? undefined : block.align,
+    marginTop: block.margin || undefined,
+    marginBottom: block.margin || undefined,
+    marginLeft: block.width !== '100%' && block.align === 'center' ? 'auto' : block.margin || undefined,
+    marginRight: block.width !== '100%' && block.align === 'center' ? 'auto' : block.margin || undefined,
+    padding: block.padding || undefined,
+    borderRadius: block.radius || undefined,
+    minHeight: block.height || undefined,
+    overflow: block.radius || colors.bg || colors.border ? 'hidden' : undefined,
+    color: colors.text || undefined,
+    background: colors.bg || undefined,
+    border: colors.border ? `1px solid ${colors.border}` : undefined,
+    '--block-text': colors.text || undefined,
+    '--block-bg': colors.bg || undefined,
+    '--block-border': colors.border || undefined,
+    '--block-accent': colors.accent || undefined,
+    '--block-icon': colors.icon || undefined,
+    '--block-font-scale': block.font,
+  };
+  // zoom scales the px-sized children too, unlike font-size alone.
+  if (block.font && block.font !== 1) style.zoom = block.font;
+  return style as CSSProperties;
+}
+
+export function pageStyleProps(style: PageStyle): CSSProperties {
+  return {
+    background: style.bg || undefined,
+    color: style.text || undefined,
+    padding: style.padding || undefined,
+    gap: style.gap,
+    minHeight: style.bg ? '100%' : undefined,
+    ['--page-bg' as any]: style.bg || undefined,
+    ['--page-text' as any]: style.text || undefined,
+  } as CSSProperties;
+}
+
+interface LayoutBlockProps {
+  block: LayoutBlockData;
+  forceVisible?: boolean;
+  style?: CSSProperties;
+  className?: string;
+  children?: ReactNode;
+}
+
+export function LayoutBlock({ block, forceVisible, style, className, children }: LayoutBlockProps) {
+  if ((!block.visible && !forceVisible) || children == null || children === false) return null;
+  return (
+    <div
+      className={`layout-block layout-block--${block.type}${className ? ` ${className}` : ''}`}
+      data-block-id={block.id}
+      style={{ ...blockStyle(block), ...style }}
+    >
+      {children}
+    </div>
+  );
+}
+
+// Custom button/banner action: a tab id (order/history/deposit/more,
+// optionally tab:x or #x) switches tabs; an https url opens externally.
+export function useBlockAction() {
+  const { setActiveTab } = useApp();
+  return (block: LayoutBlockData) => {
+    const target = (block.action || block.url || '').trim();
+    const tab = target.replace(/^tab:/, '').replace(/^#/, '');
+    if (['order', 'history', 'deposit', 'more'].includes(tab)) {
+      setActiveTab(tab as any);
+      return;
+    }
+    const url = block.url || target;
+    if (/^https:\/\//i.test(url)) {
+      const tg = (window as any).Telegram?.WebApp;
+      if (tg?.openLink) tg.openLink(url);
+      else window.open(url, '_blank', 'noopener');
+    }
+  };
+}
+
+export function CustomBlock({ block }: { block: LayoutBlockData }) {
+  const runAction = useBlockAction();
+  const clickable = !!(block.action || block.url);
+  const inner: CSSProperties = { margin: '0 16px', boxSizing: 'border-box' };
+
+  if (block.type === 'spacer') {
+    return <div style={{ height: block.height || 24 }} aria-hidden="true" />;
+  }
+  if (block.type === 'divider') {
+    return (
+      <hr
+        style={{
+          ...inner, border: 'none',
+          borderTop: `1px solid ${block.colors.border || block.colors.accent || 'rgba(255,255,255,0.14)'}`,
+        }}
+      />
+    );
+  }
+  if (block.type === 'button') {
+    return (
+      <button
+        type="button"
+        onClick={() => runAction(block)}
+        style={{
+          ...inner, width: 'calc(100% - 32px)', display: 'block', cursor: clickable ? 'pointer' : 'default',
+          padding: '14px 16px', borderRadius: block.radius || 12, border: 'none',
+          background: block.colors.bg || block.colors.accent || 'var(--brand-secondary)',
+          color: block.colors.text || 'var(--brand-secondary-text)',
+          fontSize: 15, fontWeight: 700,
+        }}
+      >
+        {block.label || block.text || 'Button'}
+      </button>
+    );
+  }
+  // text / banner
+  const content = (
+    <>
+      {block.label && <div style={{ fontSize: 16, fontWeight: 700, marginBottom: block.text ? 6 : 0 }}>{block.label}</div>}
+      {block.text && <div style={{ fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{block.text}</div>}
+    </>
+  );
+  if (block.type === 'banner') {
+    const bannerStyle: CSSProperties = {
+      ...inner, padding: '16px', borderRadius: block.radius || 16,
+      background: block.colors.bg || 'rgba(18, 26, 43, 0.7)',
+      border: `1px solid ${block.colors.border || 'rgba(255,255,255,0.1)'}`,
+      color: block.colors.text || undefined, textAlign: 'inherit' as any, width: 'calc(100% - 32px)',
+    };
+    return clickable
+      ? <button type="button" onClick={() => runAction(block)} style={{ ...bannerStyle, cursor: 'pointer', font: 'inherit' }}>{content}</button>
+      : <div style={bannerStyle}>{content}</div>;
+  }
+  return <div style={{ ...inner, color: block.colors.text || undefined }}>{content}</div>;
+}
+
+export type BlockRender = ReactNode | { node: ReactNode; style?: CSSProperties; className?: string };
+
+// Render a page's blocks in admin order. `map` holds the functional blocks
+// keyed by type/id; custom blocks render themselves. forceIds stay visible
+// even when hidden (e.g. an in-progress deposit status).
+export function renderLayoutBlocks(
+  blocks: LayoutBlockData[],
+  map: Record<string, (block: LayoutBlockData) => BlockRender>,
+  forceIds: string[] = [],
+): ReactNode {
+  return blocks.map(block => {
+    const forceVisible = forceIds.includes(block.id);
+    if (!block.visible && !forceVisible) return null;
+    if (CUSTOM_BLOCK_TYPES.includes(block.type)) {
+      return (
+        <LayoutBlock key={block.id} block={block} forceVisible={forceVisible}>
+          <CustomBlock block={block} />
+        </LayoutBlock>
+      );
+    }
+    const render = map[block.type] || map[block.id];
+    if (!render) return null;
+    const result = render(block);
+    const isWrapped = result != null && typeof result === 'object' && 'node' in (result as any);
+    const node = isWrapped ? (result as any).node : result;
+    if (node == null || node === false) return null;
+    return (
+      <LayoutBlock
+        key={block.id}
+        block={block}
+        forceVisible={forceVisible}
+        style={isWrapped ? (result as any).style : undefined}
+        className={isWrapped ? (result as any).className : undefined}
+      >
+        {node}
+      </LayoutBlock>
+    );
+  });
+}

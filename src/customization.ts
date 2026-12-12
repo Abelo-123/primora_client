@@ -1,27 +1,152 @@
-// Admin-controlled customer Mini App customization.
-// Defaults reproduce the original app; backend validates the stored JSON.
-export interface SocialCustom { id: string; label: string; icon: string; visible: boolean; target: string }
-export interface TabCustom { id: string; label: string; icon: string; visible: boolean }
+// Admin-controlled customer Mini App customization (layout builder v2).
+// Defaults reproduce the original app; every field is re-validated/clamped
+// here so a malformed stored config can never break the customer app.
+export interface SocialCustom {
+  id: string; label: string; icon: string; visible: boolean; target: string;
+  textColor: string; iconColor: string; bgColor: string;
+}
+export interface TabCustom {
+  id: string; label: string; icon: string; visible: boolean;
+  textColor: string; bgColor: string; activeColor: string; iconColor: string;
+  font: number; height: number;
+}
+export type PageId = 'order' | 'history' | 'deposit' | 'more';
+export interface BlockColors { text: string; bg: string; border: string; accent: string; icon: string }
+export interface LayoutBlockData {
+  id: string; type: string; label: string; text: string; url: string; action: string;
+  visible: boolean;
+  width: string;   // CSS width: '100%', '50%', '320px'
+  height: number;  // min-height px, 0 = auto
+  font: number;    // font scale, 1 = normal
+  padding: number; margin: number; radius: number; // px
+  align: 'left' | 'center' | 'right' | 'stretch';
+  colors: BlockColors;
+}
+export interface PageStyle { bg: string; text: string; padding: number; gap: number }
 export interface AppCustomization {
+  version: number;
   socials: SocialCustom[];
   tabs: TabCustom[];
   news: { mode: 'scrolling' | 'static' | 'hidden'; label: string; text: string; speed: number };
   profileButton: { visible: boolean; label: string; action: string; url: string; icon: string };
   invite: { enabled: boolean; label: string; rewardText: string };
   features: Record<string, boolean>;
+  layout: {
+    pages: Record<PageId, LayoutBlockData[]>;
+    pageStyles: Record<PageId, PageStyle>;
+  };
 }
 
+export const CUSTOM_BLOCK_TYPES = ['text', 'button', 'banner', 'spacer', 'divider'];
+
+// ── validators / clamps ──────────────────────────────────────────────
+const clamp = (v: any, min: number, max: number, fallback: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+};
+export function validColor(v: any): string {
+  const s = String(v || '').trim();
+  if (/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(s)) return s;
+  if (/^(rgb|rgba|hsl|hsla)\([\d\s.,%/]+\)$/i.test(s)) return s;
+  if (s === 'transparent') return s;
+  return '';
+}
+// Font may arrive as a scale (0.8-1.6), a percent (80-160), or px (11-24).
+export function normalizeFontScale(v: any, fallback = 1): number {
+  if (v == null || v === '') return fallback;
+  const s = String(v).trim();
+  const n = Number(s.replace(/%$/, ''));
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  if (s.endsWith('%') || n > 30) return clamp(n / 100, 0.7, 1.8, fallback);
+  if (n > 3) return clamp(n / 14, 0.7, 1.8, fallback); // px size, 14px = 1
+  return clamp(n, 0.7, 1.8, fallback);
+}
+function normalizeWidth(v: any): string {
+  if (v == null || v === '') return '100%';
+  const s = String(v).trim();
+  if (s === 'auto') return 'auto';
+  if (s.endsWith('%')) return `${clamp(parseFloat(s), 20, 100, 100)}%`;
+  if (s.endsWith('px')) return `${clamp(parseFloat(s), 80, 600, 320)}px`;
+  const n = Number(s);
+  if (!Number.isFinite(n) || n <= 0) return '100%';
+  return n <= 100 ? `${clamp(n, 20, 100, 100)}%` : `${clamp(n, 80, 600, 320)}px`;
+}
+const str = (v: any, max: number, fallback = '') =>
+  v == null || v === '' ? fallback : String(v).slice(0, max);
+export function safeHttpsUrl(v: any): string {
+  const s = String(v || '').trim();
+  return /^https:\/\/[^\s"'<>]+$/i.test(s) ? s.slice(0, 500) : '';
+}
+function safeBlockUrl(v: any): string {
+  const s = String(v || '').trim();
+  if (/^(tab:)?(order|history|deposit|more)$/.test(s) || /^#(order|history|deposit|more)$/.test(s)) return s;
+  return safeHttpsUrl(s);
+}
+
+// ── default layout ───────────────────────────────────────────────────
+const emptyColors = (): BlockColors => ({ text: '', bg: '', border: '', accent: '', icon: '' });
+function makeBlock(id: string, label: string, extra: Partial<LayoutBlockData> = {}): LayoutBlockData {
+  return {
+    id, type: id, label, text: '', url: '', action: '', visible: true,
+    width: '100%', height: 0, font: 1, padding: 0, margin: 0, radius: 0,
+    align: 'stretch', colors: emptyColors(), ...extra,
+  };
+}
+export const DEFAULT_PAGE_BLOCKS: Record<PageId, LayoutBlockData[]> = {
+  order: [
+    makeBlock('header', 'Header'),
+    makeBlock('news', 'NEWS'),
+    makeBlock('verify', 'Verify Now', { text: 'Verify your phone number to unlock additional benefits and improve account security' }),
+    makeBlock('socials', 'Socials'),
+    makeBlock('category', 'Category'),
+    makeBlock('service', 'Service'),
+    makeBlock('orderForm', 'Place Order'),
+    makeBlock('topServices', 'Top Services', { visible: false }),
+  ],
+  history: [
+    makeBlock('header', 'Header'),
+    makeBlock('filters', 'Filters'),
+    makeBlock('search', 'Search'),
+    makeBlock('orders', 'Orders'),
+  ],
+  deposit: [
+    makeBlock('header', 'Header'),
+    makeBlock('balance', 'Current Balance'),
+    makeBlock('amount', 'AMOUNT TO ADD'),
+    makeBlock('methods', 'Payment Methods'),
+    makeBlock('depositButton', 'Deposit'),
+    makeBlock('depositStatus', 'Deposit Status'),
+    makeBlock('depositHistory', 'Recent Deposits'),
+  ],
+  more: [
+    makeBlock('header', 'Header'),
+    makeBlock('userId', 'User ID'),
+    makeBlock('invite', 'Invite Friends'),
+    makeBlock('referralEarnings', 'Referral Earnings'),
+    makeBlock('promote', 'Promote', { text: 'Join our channel for updates', url: 'https://t.me/primorasmm' }),
+    makeBlock('contact', 'Contact Us'),
+    makeBlock('terms', 'Terms and Conditions'),
+    makeBlock('withdraw', 'Withdraw', { visible: false }),
+    makeBlock('settings', 'Settings', { visible: false }),
+    makeBlock('theme', 'Theme', { visible: false }),
+    makeBlock('language', 'Language', { visible: false }),
+    makeBlock('logout', 'Logout', { visible: false }),
+  ],
+};
+const defaultPageStyle = (): PageStyle => ({ bg: '', text: '', padding: 0, gap: 12 });
+
 export const DEFAULT_CUSTOMIZATION: AppCustomization = {
+  version: 2,
   socials: [
     ['top', 'Top'], ['youtube', 'YouTube'], ['tiktok', 'TikTok'], ['telegram', 'Telegram'],
     ['facebook', 'Facebook'], ['instagram', 'Instagram'], ['twitter', 'Twitter/X'], ['other', 'Other'],
-  ].map(([id, label]) => ({ id, label, icon: id, visible: true, target: '' })),
+  ].map(([id, label]) => ({ id, label, icon: id, visible: true, target: '', textColor: '', iconColor: '', bgColor: '' })),
   tabs: [
     { id: 'order', label: 'Order', icon: 'grid', visible: true },
     { id: 'history', label: 'History', icon: 'clock', visible: true },
     { id: 'deposit', label: 'Deposit', icon: 'card', visible: true },
     { id: 'more', label: 'More', icon: 'menu', visible: true },
-  ],
+  ].map(t => ({ ...t, textColor: '', bgColor: '', activeColor: '', iconColor: '', font: 1, height: 0 })),
   news: { mode: 'scrolling', label: 'NEWS', text: '', speed: 18 },
   profileButton: { visible: true, label: '+ ADD FUNDS', action: 'deposit', url: '', icon: 'plus' },
   invite: { enabled: true, label: 'Invite Friends', rewardText: '' },
@@ -30,7 +155,80 @@ export const DEFAULT_CUSTOMIZATION: AppCustomization = {
     topServices: true, historyFilters: true, deposit: true, withdraw: true,
     support: true, holidayPromo: true,
   },
+  layout: {
+    pages: DEFAULT_PAGE_BLOCKS,
+    pageStyles: { order: defaultPageStyle(), history: defaultPageStyle(), deposit: defaultPageStyle(), more: defaultPageStyle() },
+  },
 };
+
+// ── normalization ────────────────────────────────────────────────────
+function normalizeBlock(raw: any, def: LayoutBlockData | null): LayoutBlockData | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const type = CUSTOM_BLOCK_TYPES.includes(raw.type) ? raw.type : (def ? def.type : null);
+  if (!type) return null;
+  const id = def ? def.id : str(raw.id, 64);
+  if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) return null;
+  const base = def || makeBlock(id, ({ button: 'Button', banner: 'Banner' } as Record<string,string>)[type] || '', { type });
+  const c = (raw.colors && typeof raw.colors === 'object') ? raw.colors : {};
+  return {
+    id, type,
+    label: raw.label == null ? base.label : String(raw.label).slice(0, 80),
+    text: raw.text == null ? base.text : String(raw.text).slice(0, 600),
+    url: raw.url == null ? base.url : safeBlockUrl(raw.url),
+    action: str(raw.action, 40, base.action),
+    visible: raw.visible == null ? base.visible : raw.visible !== false,
+    width: raw.width == null ? base.width : normalizeWidth(raw.width),
+    height: clamp(raw.height ?? raw.minHeight, 0, 600, base.height),
+    font: normalizeFontScale(raw.font ?? raw.fontScale ?? raw.fontSize, base.font),
+    padding: clamp(raw.padding, 0, 64, base.padding),
+    margin: clamp(raw.margin, 0, 64, base.margin),
+    radius: clamp(raw.radius ?? raw.borderRadius, 0, 64, base.radius),
+    align: ['left', 'center', 'right', 'stretch'].includes(raw.align) ? raw.align : base.align,
+    colors: {
+      text: validColor(c.text ?? raw.textColor),
+      bg: validColor(c.bg ?? c.background ?? raw.bgColor),
+      border: validColor(c.border ?? raw.borderColor),
+      accent: validColor(c.accent ?? raw.accentColor),
+      icon: validColor(c.icon ?? raw.iconColor),
+    },
+  };
+}
+
+function normalizePageBlocks(rawList: any, page: PageId, labelOverrides: Record<string, Partial<LayoutBlockData>>): LayoutBlockData[] {
+  const defaults = DEFAULT_PAGE_BLOCKS[page].map(b =>
+    labelOverrides[b.id] ? { ...b, ...labelOverrides[b.id] } : b);
+  if (!Array.isArray(rawList) || !rawList.length) return defaults;
+  const known = new Map(defaults.map(b => [b.id, b]));
+  const seen = new Set<string>();
+  const out: LayoutBlockData[] = [];
+  let customCount = 0;
+  for (const raw of rawList) {
+    if (!raw || typeof raw !== 'object') continue;
+    const def = known.get(raw.id) || null;
+    if (!def && !CUSTOM_BLOCK_TYPES.includes(raw.type)) continue; // unknown block: drop
+    if (def && seen.has(def.id)) continue;
+    if (!def && (customCount >= 30 || seen.has(String(raw.id)))) continue;
+    const block = normalizeBlock(raw, def);
+    if (!block) continue;
+    seen.add(block.id);
+    if (!def) customCount++;
+    out.push(block);
+  }
+  // Never lose a functional block the admin config omitted.
+  for (const def of defaults) if (!seen.has(def.id)) out.push(def);
+  return out;
+}
+
+function normalizePageStyle(raw: any): PageStyle {
+  const d = defaultPageStyle();
+  if (!raw || typeof raw !== 'object') return d;
+  return {
+    bg: validColor(raw.bg ?? raw.background ?? raw.bgColor),
+    text: validColor(raw.text ?? raw.textColor),
+    padding: clamp(raw.padding, 0, 48, d.padding),
+    gap: clamp(raw.gap, 0, 48, d.gap),
+  };
+}
 
 export function normalizeCustomization(input: any): AppCustomization {
   const d = DEFAULT_CUSTOMIZATION;
@@ -46,23 +244,70 @@ export function normalizeCustomization(input: any): AppCustomization {
       out.push({
         ...known.get(item.id), ...item,
         label: String(item.label || known.get(item.id).label).slice(0, 40),
+        icon: String(item.icon || known.get(item.id).icon).slice(0, 24),
         visible: item.id === forceVisibleId ? true : item.visible !== false,
       });
     }
     for (const def of defaults) if (!seen.has(def.id)) out.push(def);
     return out;
   };
+
+  const news = {
+    mode: ['scrolling', 'static', 'hidden'].includes(input.news?.mode) ? input.news.mode : 'scrolling',
+    label: String(input.news?.label || 'NEWS').slice(0, 16),
+    text: String(input.news?.text || '').slice(0, 300),
+    speed: Math.max(5, Math.min(60, Number(input.news?.speed) || 18)),
+  };
+  const invite = {
+    enabled: input.invite?.enabled !== false,
+    label: String(input.invite?.label || 'Invite Friends').slice(0, 60),
+    rewardText: String(input.invite?.rewardText || '').slice(0, 200),
+  };
+
+  // Layout may arrive as layout.pages[page] = blocks[] or {blocks, style},
+  // with page styles in layout.pageStyles, page.style, or top-level pageStyles.
+  const layoutIn = (input.layout && typeof input.layout === 'object') ? input.layout : {};
+  const pagesIn = layoutIn.pages || input.pages || {};
+  const stylesIn = layoutIn.pageStyles || layoutIn.styles || input.pageStyles || {};
+  const pages = {} as Record<PageId, LayoutBlockData[]>;
+  const pageStyles = {} as Record<PageId, PageStyle>;
+  // Keep pre-builder settings working when a block label/text was not set.
+  const overrides: Record<PageId, Record<string, Partial<LayoutBlockData>>> = {
+    order: { news: { label: news.label, text: news.text } },
+    history: {}, deposit: {},
+    more: { invite: { label: invite.label, text: invite.rewardText } },
+  };
+  for (const page of ['order', 'history', 'deposit', 'more'] as PageId[]) {
+    const entry = pagesIn[page];
+    const list = Array.isArray(entry) ? entry : entry?.blocks;
+    pages[page] = normalizePageBlocks(list, page, overrides[page]);
+    pageStyles[page] = normalizePageStyle(stylesIn[page] || entry?.style || entry?.pageStyle);
+  }
+
   return {
-    socials: mergeList(input.socials, d.socials),
-    tabs: mergeList(input.tabs, d.tabs, 'order'),
-    news: {
-      mode: ['scrolling', 'static', 'hidden'].includes(input.news?.mode) ? input.news.mode : 'scrolling',
-      label: String(input.news?.label || 'NEWS').slice(0, 16),
-      text: String(input.news?.text || '').slice(0, 300),
-      speed: Math.max(5, Math.min(60, Number(input.news?.speed) || 18)),
+    version: 2,
+    socials: mergeList(input.socials, d.socials).map((s: any) => ({
+      ...s,
+      target: safeHttpsUrl(s.target),
+      textColor: validColor(s.textColor), iconColor: validColor(s.iconColor), bgColor: validColor(s.bgColor),
+    })),
+    tabs: mergeList(input.tabs, d.tabs, 'order').map((t: any) => ({
+      ...t,
+      textColor: validColor(t.textColor), bgColor: validColor(t.bgColor),
+      activeColor: validColor(t.activeColor), iconColor: validColor(t.iconColor),
+      font: normalizeFontScale(t.font ?? t.fontScale ?? t.fontSize, 1),
+      height: clamp(t.height, 0, 96, 0),
+    })),
+    news,
+    profileButton: {
+      visible: input.profileButton?.visible !== false,
+      label: String(input.profileButton?.label || d.profileButton.label).slice(0, 40),
+      action: String(input.profileButton?.action || 'deposit').slice(0, 40),
+      url: safeHttpsUrl(input.profileButton?.url),
+      icon: String(input.profileButton?.icon || 'plus').slice(0, 24),
     },
-    profileButton: { ...d.profileButton, ...(input.profileButton || {}) },
-    invite: { ...d.invite, ...(input.invite || {}) },
+    invite,
     features: { ...d.features, ...(input.features || {}) },
+    layout: { pages, pageStyles },
   };
 }

@@ -10,9 +10,11 @@ import { NewsTicker } from '../../components/NewsTicker/NewsTicker';
 import { hapticImpact, hapticNotification, getInitDataString } from '../../helpers/telegram';
 import { PhoneVerification } from '../../components/PhoneVerification/PhoneVerification';
 import { TextSkeleton } from '../../components/Skeleton/SkeletonLoader';
+import { renderLayoutBlocks, pageStyleProps } from '../../components/LayoutBlock';
+import type React from 'react';
 
 
-export function OrderPage() {
+export function OrderPage({ header }: { header: (block: any) => React.ReactNode }) {
     const appContext = useApp();
     const {
         user, refreshOrders, isSyncingServices, rateMultiplier, adminMargin,
@@ -230,12 +232,10 @@ export function OrderPage() {
         }, 150);
     }, [setSelectedService]);
 
-    return (
-        <div className="order-page-wrapper">
-            <NewsTicker />
-            
-
-            
+    const blocks = {
+        header: (block: any) => header(block),
+        news: (block: any) => customization.news.mode !== 'hidden' ? <NewsTicker block={block} /> : null,
+        verify: (block: any) => customization.features.verifyPhone && !user?.phone_verified ? (<>
             {/* ─── Phone Verification Banner ─── */}
             {customization.features.verifyPhone && !user?.phone_verified && (
                 <div style={{
@@ -253,7 +253,7 @@ export function OrderPage() {
                     WebkitBackdropFilter: 'blur(12px)'
                 }}>
                     <span style={{ fontSize: '13px', color: '#94a3b8', lineHeight: '1.4' }}>
-                        Verify your phone number to unlock additional benefits and improve account security
+                        {block.text || 'Verify your phone number to unlock additional benefits and improve account security'}
                     </span>
                     <button
                         onClick={() => {
@@ -273,64 +273,16 @@ export function OrderPage() {
                             transition: 'transform 0.15s ease'
                         }}
                     >
-                        Verify Now
+                        {block.label || 'Verify Now'}
                     </button>
                 </div>
             )}
 
-            {/* ─── Phone Verification Modal ─── */}
-            {showVerifyModal && !user?.phone_verified && (
-                <div style={{
-                    position: 'fixed',
-                    top: 0, left: 0, right: 0, bottom: 0,
-                    background: 'rgba(0, 0, 0, 0.75)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    zIndex: 9999,
-                    padding: '16px',
-                    backdropFilter: 'blur(8px)'
-                }}>
-                    <div style={{
-                        background: '#0e1626',
-                        padding: '24px 20px',
-                        borderRadius: '20px',
-                        width: '90%',
-                        maxWidth: '460px',
-                        boxShadow: '0 12px 40px rgba(0, 0, 0, 0.5)',
-                        border: '1px solid rgba(255, 255, 255, 0.1)',
-                        position: 'relative'
-                    }}>
-                        <button
-                            onClick={() => setShowVerifyModal(false)}
-                            style={{
-                                position: 'absolute',
-                                top: '12px',
-                                right: '12px',
-                                background: 'transparent',
-                                border: 'none',
-                                color: '#8e9aaf',
-                                fontSize: '18px',
-                                cursor: 'pointer',
-                                padding: '4px'
-                            }}
-                        >
-                            ✕
-                        </button>
-                        <div style={{ marginTop: '10px' }}>
-                            <PhoneVerification />
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {customization.features.categories && (
-            <PlatformGrid
-                selectedPlatform={selectedPlatform}
-                onSelect={handlePlatformSelect}
-            />
-            )}
-
+        </>) : null,
+        socials: () => customization.features.categories && customization.socials.some(x => x.visible) ? (
+            <PlatformGrid selectedPlatform={selectedPlatform} onSelect={handlePlatformSelect} />
+        ) : null,
+        category: (block: any) => (
             <Section className="selection-section">
                 <Cell
                     subtitle={selectedCategory || 'Select a category'}
@@ -344,11 +296,12 @@ export function OrderPage() {
                     }}
                     after={<span style={{ color: 'var(--brand-primary)', fontSize: '16px', fontWeight: 'bold' }}>∨</span>}
                 >
-                    <span style={{ fontWeight: selectedCategory ? 600 : 400, color: '#ffffff' }}>Category</span>
+                    <span style={{ fontWeight: selectedCategory ? 600 : 400, color: '#ffffff' }}>{block.label || 'Category'}</span>
                 </Cell>
-                
-                <div style={{ height: '0.5px', background: 'rgba(255, 255, 255, 0.08)', marginLeft: '16px' }} />
-
+            </Section>
+        ),
+        service: (block: any) => (
+            <Section className="selection-section">
                 <Cell
                     subtitle={selectedService?.name || 'Select a service'}
                     style={{ opacity: selectedCategory ? 1 : 0.4, transition: 'opacity 0.2s' }}
@@ -357,10 +310,11 @@ export function OrderPage() {
                     }}
                     after={<span style={{ color: 'var(--brand-primary)', fontSize: '16px', fontWeight: 'bold' }}>∨</span>}
                 >
-                    <span style={{ fontWeight: selectedService ? 600 : 400, color: '#ffffff' }}>Service</span>
+                    <span style={{ fontWeight: selectedService ? 600 : 400, color: '#ffffff' }}>{block.label || 'Service'}</span>
                 </Cell>
             </Section>
-
+        ),
+        orderForm: (block: any) => selectedService ? (<>
             {selectedService && (
                 <div className="inline-order-container" ref={orderContainerRef}>
                     <div className="order-details-card">
@@ -500,12 +454,73 @@ export function OrderPage() {
                         }}
                         onClick={handlePlaceOrder}
                     >
-                        {isSubmitting ? 'Processing...' : `Place Order`}
+                        {isSubmitting ? 'Processing...' : (block.label || 'Place Order')}
                     </Button>
                 </div>
             )}
 
 
+
+        </>) : null,
+        topServices: (block: any) => (
+            <div style={{ margin: '0 16px' }}>
+                <button type="button" onClick={() => handlePlatformSelect('top' as any)}
+                    style={{ width: '100%', padding: '14px 16px', borderRadius: 16, border: '1px solid rgba(255,255,255,0.1)', background: block.colors.bg || 'rgba(18,26,43,0.7)', color: block.colors.text || '#fff', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
+                    {block.label || 'Top Services'}
+                </button>
+                {block.text ? <div style={{ marginTop: 8, fontSize: 13, opacity: 0.8 }}>{block.text}</div> : null}
+            </div>
+        ),
+    };
+
+    return (
+        <div className="order-page-wrapper" style={pageStyleProps(customization.layout.pageStyles.order)}>
+            {renderLayoutBlocks(customization.layout.pages.order, blocks)}
+            {/* ─── Phone Verification Modal ─── */}
+            {showVerifyModal && !user?.phone_verified && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'rgba(0, 0, 0, 0.75)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 9999,
+                    padding: '16px',
+                    backdropFilter: 'blur(8px)'
+                }}>
+                    <div style={{
+                        background: '#0e1626',
+                        padding: '24px 20px',
+                        borderRadius: '20px',
+                        width: '90%',
+                        maxWidth: '460px',
+                        boxShadow: '0 12px 40px rgba(0, 0, 0, 0.5)',
+                        border: '1px solid rgba(255, 255, 255, 0.1)',
+                        position: 'relative'
+                    }}>
+                        <button
+                            onClick={() => setShowVerifyModal(false)}
+                            style={{
+                                position: 'absolute',
+                                top: '12px',
+                                right: '12px',
+                                background: 'transparent',
+                                border: 'none',
+                                color: '#8e9aaf',
+                                fontSize: '18px',
+                                cursor: 'pointer',
+                                padding: '4px'
+                            }}
+                        >
+                            ✕
+                        </button>
+                        <div style={{ marginTop: '10px' }}>
+                            <PhoneVerification />
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* ─── Modals ─── */}
             {showCategoryModal && selectedPlatform && (

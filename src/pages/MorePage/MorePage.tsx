@@ -3,6 +3,8 @@ import { useApp } from '../../context/AppContext';
 import { Section, Cell } from '@telegram-apps/telegram-ui';
 import { PhoneVerification } from '../../components/PhoneVerification/PhoneVerification';
 import * as api from '../../api';
+import { renderLayoutBlocks, pageStyleProps } from '../../components/LayoutBlock';
+import type React from 'react';
 
 const tgColors = [
     { name: 'Background Color', varName: '--tg-theme-bg-color', paramName: 'bg_color', desc: 'Main app background' },
@@ -22,7 +24,7 @@ const tgColors = [
     { name: 'Subtitle Text Color', varName: '--tg-theme-subtitle-text-color', paramName: 'subtitle_text_color', desc: 'Second level detail texts' },
 ];
 
-export function MorePage() {
+export function MorePage({ header }: { header: (block: any) => React.ReactNode }) {
     const {
         user, setUser, showToast, refreshAlerts, customization
     } = useApp();
@@ -45,6 +47,8 @@ export function MorePage() {
     const [withdrawAmount, setWithdrawAmount] = useState('');
     const [isRequestingWithdrawal, setIsRequestingWithdrawal] = useState(false);
     const [showColorsModal, setShowColorsModal] = useState(false);
+    const [themePref, setThemePref] = useState(localStorage.getItem('app-theme') || 'auto');
+    const [languagePref, setLanguagePref] = useState(localStorage.getItem('app-language') || 'en');
 
 
     const loadReferralStats = async () => {
@@ -164,10 +168,16 @@ export function MorePage() {
         }
     };
 
-    return (
-        <div className="more-page">
+    const simpleRow = (block: any, subtitle: string, onClick: () => void) => (
+            <Section header={block.label}>
+                <Cell subtitle={subtitle} onClick={onClick}>{block.label}</Cell>
+            </Section>
+        );
+    const blocks = {
+        header: (block: any) => header(block),
+        userId: (block: any) => (<>
             {/* ─── User ID ─── */}
-            <Section header="User ID">
+            <Section header={block.label || 'User ID'}>
                 <Cell
                     after={
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -194,8 +204,8 @@ export function MorePage() {
                 </Cell>
             </Section>
 
-            {/* ─── Affiliate / Referral Locking System ─── */}
-            {customization.invite.enabled && (!user?.phone_verified ? (
+        </>),
+        invite: (block: any) => !customization.invite.enabled ? null : !user?.phone_verified ? (<>
                 <Section header="Affiliate Program">
                     <div style={{ padding: '24px 16px', textAlign: 'center', background: 'var(--tg-theme-bg-color)' }}>
                         <div style={{ fontSize: '16px', fontWeight: 'bold', color: 'var(--tg-theme-text-color)', marginBottom: '8px' }}>
@@ -207,13 +217,12 @@ export function MorePage() {
                         <PhoneVerification />
                     </div>
                 </Section>
-            ) : (
-                <>
+        </>) : (<>
                     {/* ─── Invite Friends ─── */}
-                    <Section header={customization.invite.label}>
+                    <Section header={block.label || customization.invite.label}>
                         {user?.referral_code && (
                             <Cell
-                                subtitle={customization.invite.rewardText || "Share this code with your friends!"}
+                                subtitle={block.text || customization.invite.rewardText || "Share this code with your friends!"}
                                 after={
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <i
@@ -277,12 +286,14 @@ export function MorePage() {
                         )}
                     </Section>
 
+        </>),
+        referralEarnings: (block: any) => customization.invite.enabled && user?.phone_verified && user?.refers && user.refers.length > 0 ? (<>
                     {/* ─── Referral Earnings Dashboard ─── */}
                     {user?.refers && user.refers.length > 0 && (
                         <Section
                             header={
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                                    <span>Referral Earnings</span>
+                                    <span>{block.label || 'Referral Earnings'}</span>
                                     <button
                                         onClick={loadReferralStats}
                                         disabled={isLoadingStats}
@@ -435,13 +446,10 @@ export function MorePage() {
                             </div>
                         </Section>
                     )}
-                </>
-            ))}
-
-
-
+        </>) : null,
+        promote: (block: any) => (<>
             {/* ─── Promote Telegram Channel ─── */}
-            <Section header="Promote">
+            <Section header={block.label || 'Promote'}>
                 <Cell
                     before={
                         <div style={{
@@ -454,19 +462,21 @@ export function MorePage() {
                             </svg>
                         </div>
                     }
-                    subtitle="Join our channel for updates"
+                    subtitle={block.text || "Join our channel for updates"}
                     onClick={() => {
                         import('../../helpers/telegram').then(m => m.hapticSelection());
-                        handleOpenLink('https://t.me/primorasmm');
+                        handleOpenLink(block.url || 'https://t.me/primorasmm');
                     }}
                 >
                     @Primorasmm
                 </Cell>
             </Section>
 
+        </>),
+        contact: (block: any) => customization.features.support ? (<>
             {/* ─── Contact Us ─── */}
             {customization.features.support && (
-            <Section header="Contact Us">
+            <Section header={block.label || 'Contact Us'}>
 
                 <Cell
                     subtitle="Business Email"
@@ -510,6 +520,8 @@ export function MorePage() {
             </Section>
             )}
 
+        </>) : null,
+        terms: (block: any) => (<>
             {/* ─── Terms & Conditions ─── */}
             <div style={{ textAlign: 'center', marginTop: 16, marginBottom: 32 }}>
                 <button
@@ -568,10 +580,44 @@ export function MorePage() {
                         padding: '4px 8px'
                     }}
                 >
-                    Terms and Conditions
+                    {block.label || 'Terms and Conditions'}
                 </button>
             </div>
 
+        </>),
+        withdraw: (block: any) => customization.features.withdraw ? (
+            <Section header={block.label || 'Withdraw'}>
+                <Cell
+                    subtitle={`Withdrawable commission: ${withdrawableBalance.toFixed(2)} ETB`}
+                    onClick={() => setShowWithdrawModal(true)}
+                >
+                    {block.label || 'Withdraw'}
+                </Cell>
+            </Section>
+        ) : null,
+        settings: (block: any) => simpleRow(block, 'Telegram theme colors', () => setShowColorsModal(true)),
+        theme: (block: any) => simpleRow(block, `Current: ${themePref}`, () => {
+            const next = themePref === 'auto' ? 'dark' : themePref === 'dark' ? 'light' : 'auto';
+            setThemePref(next);
+            localStorage.setItem('app-theme', next);
+            showToast('info', `Theme preference: ${next}`);
+        }),
+        language: (block: any) => simpleRow(block, languagePref === 'am' ? 'አማርኛ' : 'English', () => {
+            const next = languagePref === 'am' ? 'en' : 'am';
+            setLanguagePref(next);
+            localStorage.setItem('app-language', next);
+            showToast('info', next === 'am' ? 'አማርኛ' : 'English');
+        }),
+        logout: (block: any) => simpleRow(block, 'Close the app', () => {
+            const tg = (window as any).Telegram?.WebApp;
+            if (tg?.close) tg.close();
+            else showToast('info', 'Close this tab to log out');
+        }),
+    };
+
+    return (
+        <div className="more-page" style={pageStyleProps(customization.layout.pageStyles.more)}>
+            {renderLayoutBlocks(customization.layout.pages.more, blocks)}
             {showWithdrawModal && (
                 <div className="withdraw-modal" style={{
                     position: 'fixed',

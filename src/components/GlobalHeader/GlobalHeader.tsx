@@ -6,9 +6,11 @@ import { Avatar, Button } from '@telegram-apps/telegram-ui';
 interface Props {
     onSearchClick: () => void;
     onNotificationClick: () => void;
+    block?: import('../../customization').LayoutBlockData;
 }
 
-export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
+export function GlobalHeader({ onSearchClick, onNotificationClick, block }: Props) {
+    const bc = block?.colors;
     const { user, unreadAlerts, setActiveTab, isSyncingBalance, customization } = useApp();
     const profileButton = customization.profileButton;
     const handleProfileButton = () => {
@@ -34,7 +36,7 @@ export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
                 </div>
                 <div className="global-header__info">
                     <div className="global-header__name-row">
-                        <span className="global-header__name">{user?.first_name || 'Primora'}</span>
+                        <span className="global-header__name" style={bc?.text ? { color: bc.text } : undefined}>{user?.first_name || 'Primora'}</span>
 {user?.phone_verified && (
                         <span className="global-header__verified-badge" title="Phone verified">
                             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#080d19" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
@@ -43,7 +45,7 @@ export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
                         </span>
                         )}
                     </div>
-                    <div className="global-header__balance">
+                    <div className="global-header__balance" style={bc?.text ? { color: bc.text, opacity: 0.75 } : undefined}>
                         {isSyncingBalance || user?.balance == null ? (
                             <BadgeSkeleton width={72} height={18} />
                         ) : (
@@ -56,6 +58,7 @@ export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
             <button
                 className="global-header__add-funds-btn"
                 onClick={handleProfileButton}
+                style={bc?.accent || bc?.bg ? { color: bc.accent || undefined, borderColor: bc.accent || undefined, background: bc.bg || undefined } : undefined}
             >
                 {{ wallet: '💳 ', gift: '🎁 ', star: '★ ' }[profileButton.icon as string] || ''}{profileButton.label}
             </button>
@@ -67,7 +70,7 @@ export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
                         mode="plain"
                         className="global-header__action-btn"
                         onClick={onNotificationClick}
-                        style={{ padding: 8 }}
+                        style={{ padding: 8, color: bc?.icon || undefined }}
                     >
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -86,7 +89,7 @@ export function GlobalHeader({ onSearchClick, onNotificationClick }: Props) {
                     mode="plain"
                     className="global-header__action-btn global-header__action-btn--search"
                     onClick={onSearchClick}
-                    style={{ padding: 8, color: 'var(--accent-secondary)' }}
+                    style={{ padding: 8, color: bc?.icon || 'var(--accent-secondary)' }}
                 >
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <circle cx="11" cy="11" r="8" />

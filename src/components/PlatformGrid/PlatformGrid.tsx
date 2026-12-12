@@ -73,7 +73,7 @@ export function PlatformGrid({ selectedPlatform, onSelect }: Props) {
     const { customization } = useApp();
     const platforms = customization.socials
         .filter(s => s.visible)
-        .map(s => ({ id: s.id, label: s.label, icon: PLATFORM_ICONS[s.icon] || PLATFORM_ICONS[s.id] || PLATFORM_ICONS.other, target: s.target }));
+        .map(s => ({ id: s.id, label: s.label, icon: PLATFORM_ICONS[s.icon] || PLATFORM_ICONS[s.id] || PLATFORM_ICONS.other, target: s.target, textColor: s.textColor, iconColor: s.iconColor, bgColor: s.bgColor }));
     if (!platforms.length) return null;
     return (
         <div className="platform-grid">
@@ -81,15 +81,16 @@ export function PlatformGrid({ selectedPlatform, onSelect }: Props) {
                 <button
                     type="button"
                     key={p.id}
-                    className={`platform-card${selectedPlatform === p.id ? ' platform-card--active' : ''}`}
+                    className={`platform-card${selectedPlatform === p.id ? ' platform-card--active' : ''}${p.bgColor ? ' platform-card--custom-bg' : ''}${p.iconColor ? ' platform-card--custom-icon' : ''}`}
+                    style={{ ['--social-bg' as any]: p.bgColor || undefined, ['--social-text' as any]: p.textColor || undefined, ['--social-icon' as any]: p.iconColor || undefined }}
                     onClick={() => {
                         hapticSelection();
                         if (p.target) { window.open(p.target, '_blank'); return; }
                         onSelect(p.id as SocialPlatform);
                     }}
                 >
-                    <div className="platform-card__icon-wrapper">{p.icon}</div>
-                    <span className="platform-card__label">{p.label}</span>
+                    <div className={`platform-card__icon-wrapper${p.bgColor ? ' platform-card__icon-wrapper--custom-bg' : ''}`} style={p.iconColor ? { color: p.iconColor } : undefined}>{p.icon}</div>
+                    <span className={`platform-card__label${p.textColor ? ' platform-card__label--custom' : ''}`}>{p.label}</span>
                 </button>
             ))}
         </div>

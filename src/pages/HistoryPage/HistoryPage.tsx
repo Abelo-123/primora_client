@@ -4,6 +4,8 @@ import { TableRowSkeleton } from '../../components/Skeleton/SkeletonLoader';
 import { hapticImpact, hapticSelection } from '../../helpers/telegram';
 import { Button, Input } from '@telegram-apps/telegram-ui';
 import type { OrderStatus } from '../../types';
+import { renderLayoutBlocks, pageStyleProps } from '../../components/LayoutBlock';
+import type React from 'react';
 
 const STATUS_FILTERS: { id: OrderStatus | 'all'; label: string }[] = [
     { id: 'all', label: 'All' },
@@ -76,7 +78,7 @@ function TruncatedLink({ link }: { link: string }) {
     );
 }
 
-export function HistoryPage() {
+export function HistoryPage({ header }: { header: (block: any) => React.ReactNode }) {
     const { orders, showToast, refreshOrders, setActiveTab, isSyncingOrders, customization } = useApp();
     const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
     const [search, setSearch] = useState('');
@@ -119,12 +121,11 @@ export function HistoryPage() {
         showToast('info', `To request cancellation for order #${orderId}, please contact @Primorasupport.`);
     }, [showToast]);
 
-    return (
-        <div className="history-page">
-            <div className="history-filter-row" style={{ display: customization.features.historyFilters ? undefined : 'none',
-                position: 'sticky',
-                top: 0,
-                zIndex: 10,
+    const blocks = {
+        header: (block: any) => header(block),
+        filters: () => customization.features.historyFilters ? ({
+            node: (<>
+            <div className="history-filter-row" style={{
                 background: 'var(--tg-theme-bg-color)',
                 backgroundColor: 'rgba(var(--tg-theme-bg-color), 0.8)',
                 backdropFilter: 'blur(16px)',
@@ -132,7 +133,6 @@ export function HistoryPage() {
                 paddingTop: '16px',
                 paddingBottom: '12px',
                 borderBottom: '1px solid var(--tg-theme-secondary-bg-color)',
-                margin: '0 -16px 16px -16px',
                 paddingLeft: '16px',
                 paddingRight: '16px'
             }}>
@@ -195,6 +195,10 @@ export function HistoryPage() {
                 </div>
             </div>
 
+            </>),
+            style: { position: 'sticky' as const, top: 0, zIndex: 10 },
+        }) : null,
+        search: (block: any) => showSearch ? (<>
             {showSearch && (
                 <div style={{ margin: '0 16px 12px' }}>
                     <Input
@@ -202,7 +206,7 @@ export function HistoryPage() {
                         autoComplete="off"
                         spellCheck={false}
                         type="text"
-                        placeholder="Search by order ID, service name, or link..."
+                        placeholder={block.text || 'Search by order ID, service name, or link...'}
                         value={search}
                         onChange={(e: any) => setSearch(e.target.value)}
                         autoFocus
@@ -220,6 +224,8 @@ export function HistoryPage() {
                 </div>
             )}
 
+            </>) : null,
+        orders: () => (<>
             <div className="history-table-wrapper">
                 {isSyncingOrders && filtered.length === 0 ? (
                     <div style={{ padding: '16px' }}>
@@ -309,6 +315,12 @@ export function HistoryPage() {
                     </table>
                 )}
             </div>
+            </>),
+    };
+
+    return (
+        <div className="history-page" style={pageStyleProps(customization.layout.pageStyles.history)}>
+            {renderLayoutBlocks(customization.layout.pages.history, blocks, showSearch ? ['search'] : [])}
         </div>
     );
 }

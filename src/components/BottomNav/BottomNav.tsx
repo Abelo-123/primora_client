@@ -65,7 +65,7 @@ export function BottomNav() {
     const visibleTabs = customization.tabs.filter(t => t.visible && (t.id !== 'deposit' || customization.features.deposit)).map(t => {
         const base = TABS.find(x => x.id === t.id) || TABS[0];
         const icon = TAB_ICONS[t.icon] || TABS.find(x => x.iconName === t.icon)?.icon || base.icon;
-        return { id: t.id as TabId, label: t.label, icon };
+        return { id: t.id as TabId, label: t.label, icon, textColor: t.textColor, bgColor: t.bgColor, activeColor: t.activeColor, iconColor: t.iconColor, font: t.font, height: t.height };
     });
     const [pulseHistory, setPulseHistory] = useState(localStorage.getItem('pulseHistoryTab') === 'true');
 
@@ -86,11 +86,12 @@ export function BottomNav() {
 
     return (
         <div style={{ position: 'relative' }}>
-            <Tabbar 
-                style={{ 
-                    zIndex: 100, 
-                    borderTop: '1px solid rgba(255, 255, 255, 0.08)', 
-                    background: 'rgba(9, 13, 22, 0.92)',
+            <Tabbar
+                style={{
+                    zIndex: 100,
+                    borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                    background: visibleTabs.find(t => t.bgColor)?.bgColor || 'rgba(9, 13, 22, 0.92)',
+                    minHeight: Math.max(0, ...visibleTabs.map(t => t.height || 0)) || undefined,
                     backdropFilter: 'blur(16px)',
                     WebkitBackdropFilter: 'blur(16px)',
                     paddingTop: '4px'
@@ -102,9 +103,12 @@ export function BottomNav() {
                         <Tabbar.Item
                             key={tab.id}
                             selected={isActive}
-                            text={tab.label}
+                            text={(<span style={{
+                                color: isActive ? (tab.activeColor || tab.textColor || undefined) : (tab.textColor || undefined),
+                                fontSize: tab.font && tab.font !== 1 ? `${Math.round(11 * tab.font)}px` : undefined,
+                            }}>{tab.label}</span>) as any}
                             onClick={() => handleTabClick(tab.id)}
-                            style={{ position: 'relative' }}
+                            style={{ position: 'relative', background: tab.bgColor || undefined, minHeight: tab.height || undefined, color: tab.textColor || undefined }}
                         >
                             {isActive && (
                                 <div 
@@ -116,21 +120,21 @@ export function BottomNav() {
                                         width: '28px',
                                         height: '3px',
                                         borderRadius: '2px',
-                                        background: 'var(--brand-primary)',
-                                        boxShadow: '0 0 8px var(--brand-primary)'
+                                        background: tab.activeColor || 'var(--brand-primary)',
+                                        boxShadow: `0 0 8px ${tab.activeColor || 'var(--brand-primary)'}`
                                     }} 
                                 />
                             )}
                             <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                                 <span 
                                     className={`bottom-nav__icon ${isActive ? 'bottom-nav__item--active' : ''} ${tab.id === 'history' && pulseHistory ? 'history-pulse' : ''}`} 
-                                    style={isActive ? { 
-                                        color: 'var(--brand-secondary)',
+                                    style={isActive ? {
+                                        color: tab.activeColor || 'var(--brand-secondary)',
                                         transform: 'scale(1.1)',
-                                        filter: 'drop-shadow(0 0 6px var(--brand-secondary))',
+                                        filter: `drop-shadow(0 0 6px ${tab.activeColor || 'var(--brand-secondary)'})`,
                                         transition: 'all 0.15s ease'
-                                    } : { 
-                                        color: '#64748b' 
+                                    } : {
+                                        color: tab.iconColor || '#64748b'
                                     }}
                                 >
                                     {tab.icon}

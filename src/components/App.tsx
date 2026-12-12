@@ -151,14 +151,22 @@ function AppContent() {
   return (
     <>
       <div className="scroll-wrapper" ref={scrollRef}>
-        <GlobalHeader 
-          onSearchClick={() => setShowSearch(true)}
-          onNotificationClick={() => setShowNotifications(true)}
-        />
-        {activeTab === 'order' && <OrderPage />}
-        {activeTab === 'history' && <HistoryPage />}
-        {activeTab === 'deposit' && <DepositPage />}
-        {activeTab === 'more' && <MorePage />}
+        {/* Header is a movable layout block inside each page. */}
+        {(() => {
+          const header = (block: any) => (
+            <GlobalHeader
+              block={block}
+              onSearchClick={() => setShowSearch(true)}
+              onNotificationClick={() => setShowNotifications(true)}
+            />
+          );
+          return (<>
+            {activeTab === 'order' && <OrderPage header={header} />}
+            {activeTab === 'history' && <HistoryPage header={header} />}
+            {activeTab === 'deposit' && <DepositPage header={header} />}
+            {activeTab === 'more' && <MorePage header={header} />}
+          </>);
+        })()}
       </div>
       <BottomNav />
       {showSearch && (

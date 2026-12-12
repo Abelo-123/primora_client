@@ -17,6 +17,8 @@ import {
 } from '../../helpers/telegram';
 import { Button } from '@telegram-apps/telegram-ui';
 import './DepositPage.css';
+import { renderLayoutBlocks, pageStyleProps } from '../../components/LayoutBlock';
+import type React from 'react';
 
 
 const PRESET_AMOUNTS = [10, 100, 1000, 10000];
@@ -24,8 +26,8 @@ const NODE_API_URL = (import.meta.env.VITE_NODE_API_URL || 'https://promre-back-
 
 type DepositStep = 'amount' | 'verifying' | 'success' | 'error';
 
-export function DepositPage() {
-    const { user, deposits, setBalance, refreshDeposits, showToast, botUsername, isSyncingDeposits } = useApp();
+export function DepositPage({ header }: { header: (block: any) => React.ReactNode }) {
+    const { user, deposits, setBalance, refreshDeposits, showToast, botUsername, isSyncingDeposits, customization } = useApp();
     const [amount, setAmount] = useState('');
     const [step, setStep] = useState<DepositStep>('amount');
     const [errorMessage, setErrorMessage] = useState('');
@@ -338,11 +340,12 @@ export function DepositPage() {
 
     const balDisplay = formatBalanceDisplay(balance);
 
-    return (
-        <div className="deposit-page-wrapper">
+    const blocks = {
+        header: (block: any) => header(block),
+        balance: (block: any) => (<>
             {/* ─── Hero Balance Card ─── */}
             <div className="deposit-hero deposit-hero--dark">
-                <div className="deposit-hero__label">Current Balance</div>
+                <div className="deposit-hero__label">{block.label || 'Current Balance'}</div>
                 <div className="deposit-hero__amount">
                     {balDisplay.whole}
                     <span style={{ fontSize: '0.6em', opacity: 0.7 }}>{balDisplay.decimal}</span>
@@ -350,11 +353,10 @@ export function DepositPage() {
                 </div>
             </div>
 
-            {/* ─── Amount Input Section ─── */}
-            {step === 'amount' && (
-                <>
+        </>),
+        amount: (block: any) => step === 'amount' ? (<>
                     <div className="primora-section-header">
-                        <span>AMOUNT TO ADD</span>
+                        <span>{block.label || 'AMOUNT TO ADD'}</span>
                     </div>
                     <div className="deposit-input-group">
                         <span className="deposit-input-group__prefix">ETB</span>
@@ -411,6 +413,22 @@ export function DepositPage() {
                         </div>
                     )}
 
+        </>) : null,
+        methods: (block: any) => step === 'amount' ? (<>
+            {block.label && block.label !== 'Payment Methods' ? (
+                <div className="primora-section-header"><span>{block.label}</span></div>
+            ) : null}
+                    <div className="deposit-limits" role="note">
+                        Minimum 10 ETB · Maximum 100,000 ETB · Paid securely through Chapa (mobile money, bank and card options are shown at checkout).
+                        {amount && parseFloat(amount) < 10 ? ' Enter at least 10 ETB.' : ''}
+                    </div>
+                    <div className="deposit-secured">
+                        <span className="deposit-secured__lock">🔒</span>
+                        Secured by Chapa
+                    </div>
+
+        </>) : null,
+        depositButton: (block: any) => step === 'amount' ? (<>
                     {/* DEPOSIT BUTTON */}
                     <div style={{ padding: '16px', marginTop: '8px' }}>
                         <Button
@@ -426,21 +444,12 @@ export function DepositPage() {
                                 padding: '14px'
                             }}
                         >
-                            Deposit {amount ? `${amount} ETB` : ''}
+                            {block.label || 'Deposit'} {amount ? `${amount} ETB` : ''}
                         </Button>
                     </div>
 
-                    <div className="deposit-limits" role="note">
-                        Minimum 10 ETB · Maximum 100,000 ETB · Paid securely through Chapa (mobile money, bank and card options are shown at checkout).
-                        {amount && parseFloat(amount) < 10 ? ' Enter at least 10 ETB.' : ''}
-                    </div>
-                    <div className="deposit-secured">
-                        <span className="deposit-secured__lock">🔒</span>
-                        Secured by Chapa
-                    </div>
-                </>
-            )}
-
+        </>) : null,
+        depositStatus: (block: any) => step !== 'amount' ? (<>
             {/* ─── Verifying State (Awaiting PIN) ─── */}
             {step === 'verifying' && (
                 <div className="deposit-processing" style={{ padding: '24px 16px', textAlign: 'center' }}>
@@ -452,7 +461,7 @@ export function DepositPage() {
                     </div>
 
                     <div className="deposit-processing__text" style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--tg-theme-text-color)', marginBottom: '8px' }}>
-                        Awaiting Payment Verification
+                        {block.label && block.label !== 'Deposit Status' ? block.label : 'Awaiting Payment Verification'}
                     </div>
                     <div className="deposit-processing__subtext" style={{ fontSize: '14px', color: 'var(--tg-theme-hint-color)', lineHeight: '1.5', marginBottom: '20px' }}>
                         Please complete your payment in the mobile wallet prompt. <br />
@@ -596,8 +605,10 @@ export function DepositPage() {
                 </div>
             )}
 
+        </>) : null,
+        depositHistory: (block: any) => (<>
             {/* ─── Recent Deposits ─── */}
-            <div ref={recentDepositsRef} className="primora-section-header" style={{ marginTop: 24 }}>Recent Deposits</div>
+            <div ref={recentDepositsRef} className="primora-section-header" style={{ marginTop: 24 }}>{block.label || 'Recent Deposits'}</div>
             {isSyncingDeposits && recentDeposits.length === 0 ? (
                 <div style={{ padding: '0 16px' }}>
                     {[1, 2, 3].map(i => (
@@ -630,6 +641,12 @@ export function DepositPage() {
                     ))}
                 </div>
             )}
+        </>),
+    };
+
+    return (
+        <div className="deposit-page-wrapper" style={pageStyleProps(customization.layout.pageStyles.deposit)}>
+            {renderLayoutBlocks(customization.layout.pages.deposit, blocks, step !== 'amount' ? ['depositStatus'] : [])}
         </div>
     );
 }
