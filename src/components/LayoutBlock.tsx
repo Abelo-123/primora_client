@@ -51,12 +51,12 @@ export function blockStyle(block: LayoutBlockData): CSSProperties {
   return style as CSSProperties;
 }
 
-export function pageStyleProps(style: PageStyle): CSSProperties {
+export function pageStyleProps(style: PageStyle, mode: 'dark' | 'light' = 'dark'): CSSProperties {
   // Published page colors drive the whole page. Foregrounds are contrast-
   // checked against the page/card backgrounds so a light template (e.g.
   // Sandstone) never inherits dark-theme white/pale text or black icon
   // circles, while admin colors that already read well stay untouched.
-  const bg = style.bg || '#080d19';
+  const bg = style.bg || (mode === 'light' ? '#fff7ed' : '#080d19');
   const text = ensureContrast(style.text, bg, 4.5, readableOn(bg));
   const muted = mutedOn(bg);
   const card = cardOn(bg);
@@ -69,11 +69,11 @@ export function pageStyleProps(style: PageStyle): CSSProperties {
     width: '100%',
     maxWidth: '100%',
     minWidth: 0,
-    background: style.bg || undefined,
+    background: bg,
     color: text,
     padding: style.padding ? `${Math.min(style.padding, 12)}px 0` : undefined,
     gap: style.gap,
-    minHeight: style.bg ? '100%' : undefined,
+    minHeight: '100%',
     ['--page-bg' as any]: bg,
     ['--page-text' as any]: text,
     ['--page-muted' as any]: muted,
@@ -157,7 +157,7 @@ export function CustomBlock({ block }: { block: LayoutBlockData }) {
       <hr
         style={{
           ...inner, border: 'none',
-          borderTop: `1px solid ${block.colors.border || block.colors.accent || 'rgba(255,255,255,0.14)'}`,
+          borderTop: `1px solid ${block.colors.border || block.colors.accent || 'var(--page-border, rgba(255,255,255,0.14))'}`,
         }}
       />
     );
@@ -189,8 +189,8 @@ export function CustomBlock({ block }: { block: LayoutBlockData }) {
   if (block.type === 'banner') {
     const bannerStyle: CSSProperties = {
       ...inner, padding: '16px', borderRadius: block.radius || 16,
-      background: block.colors.bg || 'rgba(18, 26, 43, 0.7)',
-      border: `1px solid ${block.colors.border || 'rgba(255,255,255,0.1)'}`,
+      background: block.colors.bg || 'var(--page-card, rgba(18, 26, 43, 0.7))',
+      border: `1px solid ${block.colors.border || 'var(--page-border, rgba(255,255,255,0.1))'}`,
       color: block.colors.text || undefined, textAlign: 'inherit' as any, width: 'calc(100% - 32px)',
     };
     return clickable
