@@ -4,7 +4,7 @@ import { TableRowSkeleton } from '../../components/Skeleton/SkeletonLoader';
 import { hapticImpact, hapticSelection } from '../../helpers/telegram';
 import { Button, Input } from '@telegram-apps/telegram-ui';
 import type { OrderStatus } from '../../types';
-import { renderLayoutBlocks, pageStyleProps } from '../../components/LayoutBlock';
+import { renderLayoutBlocks, pageStyleProps, useControl } from '../../components/LayoutBlock';
 import { historyColorCssVars } from '../../customization';
 import type React from 'react';
 
@@ -129,6 +129,16 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
         showToast('info', `To request cancellation for order #${orderId}, please contact @Primorasupport.`);
     }, [showToast]);
 
+    const ctlFilters: Record<string, ReturnType<typeof useControl>> = {
+        all: useControl('historyFilterAll'), pending: useControl('historyFilterPending'),
+        processing: useControl('historyFilterProcessing'), completed: useControl('historyFilterCompleted'),
+        partial: useControl('historyFilterPartial'), cancelled: useControl('historyFilterCancelled'),
+    };
+    const ctlSearchBtn = useControl('historySearchButton');
+    const ctlRefreshBtn = useControl('historyRefreshButton');
+    const ctlCancelBtn = useControl('historyCancelButton');
+    const ctlCopyBtn = useControl('historyCopyButton');
+    const ctlPlaceOrderBtn = useControl('historyPlaceOrderButton');
     const blocks = {
         header: (block: any) => header(block),
         filters: () => customization.features.historyFilters ? ({
@@ -155,7 +165,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                         scrollbarWidth: 'none',
                     }}
                 >
-                    {visibleFilters.map(f => (
+                    {visibleFilters.filter(f => !ctlFilters[f.id]?.hidden).map(f => (
                         <Button
                             key={f.id}
                             size="s"
@@ -164,32 +174,32 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                                 hapticSelection();
                                 setFilter(f.id);
                             }}
-                            style={{
+                            style={ctlFilters[f.id].style({
                                 flexShrink: 0,
                                 whiteSpace: 'nowrap',
                                 ...(filter === f.id ? { background: 'var(--history-filter-active-bg)', color: 'var(--history-filter-active-text)', border: 'none' } : { color: 'var(--history-row-text)' })
-                            }}
+                            })}
                         >
-                            {f.label}
+                            {ctlFilters[f.id].icon}{ctlFilters[f.id].label(f.label)}
                         </Button>
                     ))}
                 </div>
                 <div className="history-actions">
-                    <Button
+                    {!ctlSearchBtn.hidden && <Button
                         mode="plain"
                         onClick={() => setShowSearch(!showSearch)}
-                        style={{ padding: 8 }}
-                    >
+                        style={ctlSearchBtn.style({ padding: 8 })}
+                    >{ctlSearchBtn.icon}
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <circle cx="11" cy="11" r="8" />
                             <line x1="21" y1="21" x2="16.65" y2="16.65" />
                         </svg>
-                    </Button>
-                    <Button
+                    </Button>}
+                    {!ctlRefreshBtn.hidden && <Button
                         mode="plain"
                         onClick={handleRefresh}
-                        style={{ padding: 8 }}
-                    >
+                        style={ctlRefreshBtn.style({ padding: 8 })}
+                    >{ctlRefreshBtn.icon}
                         <svg
                             className={isRefreshing ? 'spin-animation' : ''}
                             width="18" height="18" viewBox="0 0 24 24"
@@ -199,7 +209,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                             <polyline points="1 20 1 14 7 14" />
                             <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
                         </svg>
-                    </Button>
+                    </Button>}
                 </div>
             </div>
 
@@ -245,7 +255,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                 return (
                     <article className="history-card" key={order.id}>
                         <div className="history-card__top">
-                            <span className="history-card__id" onClick={() => copyId(order)}>#{order.api_order_id} ⧉</span>
+                            <span className="history-card__id" style={ctlCopyBtn.style()} onClick={() => { if (!ctlCopyBtn.hidden) copyId(order); }}>#{order.api_order_id}{!ctlCopyBtn.hidden && (ctlCopyBtn.icon || ' ⧉')}{ctlCopyBtn.c?.label ? ` ${ctlCopyBtn.c.label}` : ''}</span>
                             <span className={`status-badge status-${status}`}>{status.toUpperCase()}</span>
                         </div>
                         <div className="history-card__service">#{order.service_id} {order.service_name}</div>
@@ -259,7 +269,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                             <span>Remains {order.remains || 0}</span>
                             <span>{new Date(order.created_at).toLocaleDateString('en-GB')}</span>
                             <span className="history-card__charge">{Number(order.charge || 0).toFixed(4)} ETB</span>
-                            {cancellable && <button className="cancel-btn" onClick={() => handleCancelOrder(order.api_order_id)}>Cancel</button>}
+                            {cancellable && !ctlCancelBtn.hidden && <button className="cancel-btn" style={ctlCancelBtn.style()} onClick={() => handleCancelOrder(order.api_order_id)}>{ctlCancelBtn.icon}{ctlCancelBtn.label('Cancel')}</button>}
                         </div>
                     </article>
                 );
@@ -276,8 +286,8 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                     <div className="empty-state">
                         <div className="empty-state__icon">📦</div>
                         <div className="empty-state__title">{search.trim() ? `No orders match "${search.trim()}"` : 'No Orders Found'}</div>
-                        {(!search.trim() && filter === 'all') && (
-                            <Button size="m" style={{ marginTop: '16px', background: 'var(--history-filter-active-bg)', color: 'var(--history-filter-active-text)' }} onClick={() => setActiveTab('order')}>Place an Order</Button>
+                        {(!search.trim() && filter === 'all' && !ctlPlaceOrderBtn.hidden) && (
+                            <Button size="m" style={ctlPlaceOrderBtn.style({ marginTop: '16px', background: 'var(--history-filter-active-bg)', color: 'var(--history-filter-active-text)' })} onClick={() => setActiveTab('order')}>{ctlPlaceOrderBtn.icon}{ctlPlaceOrderBtn.label('Place an Order')}</Button>
                         )}
                     </div>
                 ) : tpl === 'original-panel' ? (
@@ -288,7 +298,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                             const cancellable = status === 'pending' || status === 'processing';
                             return (<tr key={order.id}>
                                 <td className="col-id history-original-id" onClick={() => copyId(order)} style={{ cursor: 'pointer' }}>
-                                    <span className="order-id-text"><span aria-hidden="true" style={{ fontSize: '12px', opacity: 0.6 }}>⧉</span> #{order.api_order_id}</span>
+                                    <span className="order-id-text">{!ctlCopyBtn.hidden && (ctlCopyBtn.icon || <span aria-hidden="true" style={{ fontSize: '12px', opacity: 0.6 }}>⧉</span>)} #{order.api_order_id}</span>
                                     <span className={`status-badge status-${status}`}>{status.toUpperCase()}</span></td>
                                 <td className="col-service"><div className="service-name-text">#{order.service_id} {order.service_name}</div><TruncatedLink link={order.link} />
                                     {Array.isArray(order.custom_fields) && order.custom_fields.length > 0 && (
@@ -303,7 +313,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                                     hour: '2-digit', minute: '2-digit', hour12: true,
                                 }) : '-'}</td>
                                 <td className="col-action">{cancellable
-                                    ? <button className="cancel-btn" onClick={() => handleCancelOrder(order.api_order_id)}>Cancel</button>
+                                    ? (!ctlCancelBtn.hidden ? <button className="cancel-btn" style={ctlCancelBtn.style()} onClick={() => handleCancelOrder(order.api_order_id)}>{ctlCancelBtn.icon}{ctlCancelBtn.label('Cancel')}</button> : <span>—</span>)
                                     : <span style={{ color: 'var(--history-muted-text)', fontSize: '12px' }}>—</span>}</td>
                             </tr>);
                         })}</tbody>
@@ -324,7 +334,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                                 <td className="col-charge"><div className="charge-amount">{Number(order.charge || 0).toFixed(4)}</div><div className="charge-currency">ETB</div></td>
                                 <td className="col-date">{new Date(order.created_at).toLocaleDateString('en-GB')}</td>
                                 <td className="col-action">{cancellable
-                                    ? <button className="cancel-btn" onClick={() => handleCancelOrder(order.api_order_id)}>Cancel</button>
+                                    ? (!ctlCancelBtn.hidden ? <button className="cancel-btn" style={ctlCancelBtn.style()} onClick={() => handleCancelOrder(order.api_order_id)}>{ctlCancelBtn.icon}{ctlCancelBtn.label('Cancel')}</button> : <span>—</span>)
                                     : <span style={{ color: 'var(--tg-theme-hint-color)', fontSize: '12px' }}>—</span>}</td>
                             </tr>);
                         })}</tbody>
