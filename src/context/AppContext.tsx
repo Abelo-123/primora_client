@@ -215,13 +215,11 @@ export function resolveSettingsData(settingsData: any): ResolvedSettings {
             const c = appearance.customization;
             const rawAppearance = settingsData?.customization?.appearance;
             if (c.appearance && !rawAppearance) {
-                const bg = c.layout.pageStyles.order.bg || '';
-                const light = /^#[0-9a-f]{6}$/i.test(bg) &&
-                    (0.2126 * parseInt(bg.slice(1, 3), 16) + 0.7152 * parseInt(bg.slice(3, 5), 16) +
-                     0.0722 * parseInt(bg.slice(5, 7), 16)) / 255 > 0.55;
-                const slot = light ? c.appearance.light : c.appearance.dark;
-                slot.brandPrimaryColor = appearance.brandPrimaryColor;
-                slot.brandSecondaryColor = appearance.brandSecondaryColor;
+                // Brand is shared: night mode never changes brand colours.
+                c.appearance.dark.brandPrimaryColor = appearance.brandPrimaryColor;
+                c.appearance.dark.brandSecondaryColor = appearance.brandSecondaryColor;
+                c.appearance.light.brandPrimaryColor = appearance.brandPrimaryColor;
+                c.appearance.light.brandSecondaryColor = appearance.brandSecondaryColor;
             }
             return c;
         })(),
