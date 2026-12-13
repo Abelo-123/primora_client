@@ -10,7 +10,7 @@ import { NewsTicker } from '../../components/NewsTicker/NewsTicker';
 import { hapticImpact, hapticNotification, getInitDataString } from '../../helpers/telegram';
 import { PhoneVerification } from '../../components/PhoneVerification/PhoneVerification';
 import { TextSkeleton } from '../../components/Skeleton/SkeletonLoader';
-import { renderLayoutBlocks, pageStyleProps } from '../../components/LayoutBlock';
+import { renderLayoutBlocks, pageStyleProps, useControl } from '../../components/LayoutBlock';
 import type React from 'react';
 
 
@@ -232,6 +232,11 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
         }, 150);
     }, [setSelectedService]);
 
+    const ctlVerify = useControl('verifyButton');
+    const ctlCategory = useControl('categoryPicker');
+    const ctlService = useControl('servicePicker');
+    const ctlPlaceOrder = useControl('placeOrder');
+    const ctlTopServices = useControl('topServicesButton');
     const blocks = {
         header: (block: any) => header(block),
         news: (block: any) => (customization.news.mode !== 'disabled' || holidayActive) ? <NewsTicker block={block} /> : null,
@@ -255,12 +260,12 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
                     <span style={{ fontSize: '13px', color: 'var(--page-card-muted, #94a3b8)', lineHeight: '1.4' }}>
                         {block.text || 'Verify your phone number to unlock additional benefits and improve account security'}
                     </span>
-                    <button
+                    {!ctlVerify.hidden && <button
                         onClick={() => {
                             import('../../helpers/telegram').then(m => m.hapticSelection());
                             setShowVerifyModal(true);
                         }}
-                        style={{
+                        style={ctlVerify.style({
                             background: 'var(--brand-secondary)', color: 'var(--brand-secondary-text)',
                             border: 'none',
                             borderRadius: '24px',
@@ -271,10 +276,10 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
                             width: 'fit-content',
                             boxShadow: '0 0 18px var(--brand-secondary)',
                             transition: 'transform 0.15s ease'
-                        }}
+                        })}
                     >
-                        {block.label || 'Verify Now'}
-                    </button>
+                        {ctlVerify.icon}{ctlVerify.label(block.label || 'Verify Now')}
+                    </button>}
                 </div>
             )}
 
@@ -282,7 +287,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
         socials: () => customization.features.categories && customization.socials.some(x => x.visible) ? (
             <PlatformGrid selectedPlatform={selectedPlatform} onSelect={handlePlatformSelect} />
         ) : null,
-        category: (block: any) => (
+        category: (block: any) => ctlCategory.hidden ? null : (
             <Section className="selection-section">
                 <Cell
                     subtitle={<span className="selection-subtitle">{selectedCategory || 'Select a category'}</span> as any}
@@ -300,11 +305,11 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
                     }}
                     after={<span style={{ color: 'var(--brand-primary)', fontSize: '16px', fontWeight: 'bold' }}>∨</span>}
                 >
-                    <span style={{ fontWeight: selectedCategory ? 600 : 400, color: 'var(--block-text, var(--page-card-text, #fff))' }}>{block.label || 'Category'}</span>
+                    <span style={{ fontWeight: selectedCategory ? 600 : 400, color: 'var(--block-text, var(--page-card-text, #fff))' }}>{ctlCategory.icon}{ctlCategory.label(block.label || 'Category')}</span>
                 </Cell>
             </Section>
         ),
-        service: (block: any) => (
+        service: (block: any) => ctlService.hidden ? null : (
             <Section className="selection-section">
                 <Cell
                     subtitle={<span className="selection-subtitle">{selectedService?.name || 'Select a service'}</span> as any}
@@ -315,7 +320,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
                     }}
                     after={<span style={{ color: 'var(--brand-primary)', fontSize: '16px', fontWeight: 'bold' }}>∨</span>}
                 >
-                    <span style={{ fontWeight: selectedService ? 600 : 400, color: 'var(--block-text, var(--page-card-text, #fff))' }}>{block.label || 'Service'}</span>
+                    <span style={{ fontWeight: selectedService ? 600 : 400, color: 'var(--block-text, var(--page-card-text, #fff))' }}>{ctlService.icon}{ctlService.label(block.label || 'Service')}</span>
                 </Cell>
             </Section>
         ),
@@ -443,35 +448,35 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
 
 
 
-                    <Button
+                    {!ctlPlaceOrder.hidden && <Button
                         size="l"
                         stretched
                         loading={isSubmitting}
                         disabled={isSubmitting}
                         className={isFirstOrder ? 'order-btn-pulse' : ''}
-                        style={{ 
+                        style={ctlPlaceOrder.style({
                             background: 'var(--tg-theme-button-color)',
                             color: 'var(--tg-theme-button-text-color)',
                             fontWeight: 700,
                             borderRadius: '12px',
                             marginTop: '8px',
                             padding: '16px'
-                        }}
+                        })}
                         onClick={handlePlaceOrder}
                     >
-                        {isSubmitting ? 'Processing...' : (block.label || 'Place Order')}
-                    </Button>
+                        {ctlPlaceOrder.icon}{isSubmitting ? 'Processing...' : ctlPlaceOrder.label(block.label || 'Place Order')}
+                    </Button>}
                 </div>
             )}
 
 
 
         </>) : null,
-        topServices: (block: any) => (
+        topServices: (block: any) => ctlTopServices.hidden ? null : (
             <div className="top-services-block" style={{ margin: '0 16px' }}>
                 <button type="button" onClick={() => handlePlatformSelect('top' as any)}
-                    style={{ width: '100%', padding: '14px 16px', borderRadius: 16, border: `1px solid ${block.colors.border || 'var(--page-border, rgba(255,255,255,0.1))'}`, background: block.colors.bg || 'var(--page-card, rgba(18,26,43,0.7))', color: block.colors.text || 'var(--page-card-text, #fff)', fontSize: 15, fontWeight: 700, cursor: 'pointer' }}>
-                    {block.label || 'Top Services'}
+                    style={ctlTopServices.style({ width: '100%', padding: '14px 16px', borderRadius: 16, border: `1px solid ${block.colors.border || 'var(--page-border, rgba(255,255,255,0.1))'}`, background: block.colors.bg || 'var(--page-card, rgba(18,26,43,0.7))', color: block.colors.text || 'var(--page-card-text, #fff)', fontSize: 15, fontWeight: 700, cursor: 'pointer' })}>
+                    {ctlTopServices.icon}{ctlTopServices.label(block.label || 'Top Services')}
                 </button>
                 {block.text ? <div style={{ marginTop: 8, fontSize: 13, opacity: 0.8 }}>{block.text}</div> : null}
             </div>
