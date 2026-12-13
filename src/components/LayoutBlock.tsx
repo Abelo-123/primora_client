@@ -31,8 +31,8 @@ export function blockStyle(block: LayoutBlockData): CSSProperties {
     marginRight: functional ? undefined : block.width !== '100%' && block.align === 'center' ? 'auto' : block.margin || undefined,
     padding: functional ? 0 : block.padding || undefined,
     borderRadius: functional ? undefined : block.radius || undefined,
-    height: block.height || undefined,
-    minHeight: block.height || undefined,
+    height: block.type === 'socials' ? undefined : block.height || undefined,
+    minHeight: block.type === 'socials' ? undefined : block.height || undefined,
     overflow: !functional && (block.height || block.radius || colors.bg || colors.border) ? 'hidden' : undefined,
     color: colors.text || undefined,
     background: functional ? 'transparent' : colors.bg || undefined,
@@ -47,7 +47,7 @@ export function blockStyle(block: LayoutBlockData): CSSProperties {
     '--block-radius': block.radius ? `${block.radius}px` : undefined,
   };
   // zoom scales the px-sized children too, unlike font-size alone.
-  if (block.font && block.font !== 1) style.zoom = block.font;
+  if (block.type !== 'socials' && block.font && block.font !== 1) style.zoom = block.font;
   return style as CSSProperties;
 }
 
