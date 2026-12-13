@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { Section, Cell } from '@telegram-apps/telegram-ui';
 import { PhoneVerification } from '../../components/PhoneVerification/PhoneVerification';
 import * as api from '../../api';
-import { renderLayoutBlocks, pageStyleProps } from '../../components/LayoutBlock';
+import { renderLayoutBlocks, pageStyleProps, useControl } from '../../components/LayoutBlock';
 import type React from 'react';
 
 const tgColors = [
@@ -167,9 +167,23 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
         }
     };
 
-    const simpleRow = (block: any, subtitle: string, onClick: () => void) => (
-            <Section header={block.label}>
-                <Cell subtitle={subtitle} onClick={onClick}>{block.label}</Cell>
+    const ctlUserIdCopy = useControl('userIdCopyButton');
+    const ctlInviteCopy = useControl('inviteCopyButton');
+    const ctlReferralApply = useControl('referralApplyButton');
+    const ctlReferralRefresh = useControl('referralRefreshButton');
+    const ctlReferralWithdraw = useControl('referralWithdrawButton');
+    const ctlPromote = useControl('promoteButton');
+    const ctlContactTelegram = useControl('contactTelegramButton');
+    const ctlContactPhone = useControl('contactPhoneButton');
+    const ctlContactSupport = useControl('contactSupportButton');
+    const ctlTerms = useControl('termsButton');
+    const ctlWithdraw = useControl('withdrawButton');
+    const ctlSettings = useControl('settingsButton');
+    const ctlLanguage = useControl('languageButton');
+    const ctlLogout = useControl('logoutButton');
+    const simpleRow = (block: any, subtitle: string, onClick: () => void, ctl?: ReturnType<typeof useControl>) => ctl?.hidden ? null : (
+            <Section header={ctl ? ctl.label(block.label) : block.label}>
+                <Cell subtitle={subtitle} onClick={onClick} style={ctl?.style()}>{ctl?.icon}{ctl ? ctl.label(block.label) : block.label}</Cell>
             </Section>
         );
     const blocks = {
@@ -182,7 +196,7 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                 color: 'var(--page-card-text, var(--tg-theme-text-color))' }}
                 onClick={() => { navigator.clipboard.writeText(String(user?.id || '')); showToast('success', 'User ID copied!'); }}>
                 <span>{block.label || 'User ID'}</span>
-                <b style={{ color: 'var(--page-card-muted, var(--tg-theme-hint-color))' }}>#{user?.id || 'N/A'} ⧉</b>
+                <b style={ctlUserIdCopy.style({ color: 'var(--page-card-muted, var(--tg-theme-hint-color))' })}>#{user?.id || 'N/A'}{!ctlUserIdCopy.hidden && (ctlUserIdCopy.icon || ' ⧉')}{ctlUserIdCopy.c?.label ? ` ${ctlUserIdCopy.c.label}` : ''}</b>
             </div>
         ) : (<>
             {/* ─── User ID ─── */}
@@ -252,7 +266,7 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                                     showToast('success', 'Referral Code copied!');
                                 }}
                             >
-                                Your Code: <span style={{ fontWeight: 'bold' }}>{user.referral_code}</span>
+                                {ctlInviteCopy.icon}{ctlInviteCopy.c?.label ? `${ctlInviteCopy.c.label}: ` : 'Your Code: '}<span style={{ fontWeight: 'bold' }}>{user.referral_code}</span>
                             </Cell>
                         )}
                         {!user?.referred_by && (
@@ -275,10 +289,10 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                                             outline: 'none'
                                         }}
                                     />
-                                    <button
+                                    {!ctlReferralApply.hidden && <button
                                         onClick={handleApplyReferral}
                                         disabled={isApplyingRef || !referralInput.trim()}
-                                        style={{
+                                        style={ctlReferralApply.style({
                                             padding: '8px 16px',
                                             borderRadius: '8px',
                                             background: 'var(--tg-theme-button-color)',
@@ -286,10 +300,10 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                                             border: 'none',
                                             fontWeight: 'bold',
                                             opacity: (isApplyingRef || !referralInput.trim()) ? 0.6 : 1
-                                        }}
+                                        })}
                                     >
-                                        {isApplyingRef ? '...' : 'Apply'}
-                                    </button>
+                                        {ctlReferralApply.icon}{isApplyingRef ? '...' : ctlReferralApply.label('Apply')}
+                                    </button>}
                                 </div>
                             </div>
                         )}
@@ -303,7 +317,7 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                             header={
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                                     <span>{block.label || 'Referral Earnings'}</span>
-                                    <button
+                                    {!ctlReferralRefresh.hidden && <button
                                         onClick={loadReferralStats}
                                         disabled={isLoadingStats}
                                         style={{
@@ -320,8 +334,8 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                                         }}
                                     >
                                         <i className={`fa fa-refresh ${isLoadingStats ? 'fa-spin' : ''}`} />
-                                        {isLoadingStats ? 'Refreshing...' : 'Refresh'}
-                                    </button>
+                                        {ctlReferralRefresh.icon}{isLoadingStats ? 'Refreshing...' : ctlReferralRefresh.label('Refresh')}
+                                    </button>}
                                 </div>
                             }
                         >
@@ -395,7 +409,7 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                                                 {withdrawableBalance.toFixed(2)} ETB
                                             </span>
                                         </div>
-                                        <button
+                                        {!ctlReferralWithdraw.hidden && <button
                                             onClick={() => {
                                                 import('../../helpers/telegram').then(m => m.hapticSelection());
                                                 setShowWithdrawModal(true);
@@ -411,8 +425,8 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                                                 cursor: withdrawableBalance <= 0 ? 'not-allowed' : 'pointer'
                                             }}
                                         >
-                                            Withdraw
-                                        </button>
+                                            {ctlReferralWithdraw.icon}{ctlReferralWithdraw.label('Withdraw')}
+                                        </button>}
                                     </div>
 
                                     {withdrawalHistory.length > 0 && (
@@ -456,7 +470,7 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                         </Section>
                     )}
         </>) : null,
-        promote: (block: any) => (<>
+        promote: (block: any) => ctlPromote.hidden ? null : (<>
             {/* ─── Promote Telegram Channel ─── */}
             <Section header={block.label || 'Promote'}>
                 <Cell
@@ -477,7 +491,7 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                         handleOpenLink(block.url || 'https://t.me/primorasmm');
                     }}
                 >
-                    @Primorasmm
+                    {ctlPromote.icon}{ctlPromote.label('@Primorasmm')}
                 </Cell>
             </Section>
 
@@ -487,6 +501,7 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
             {customization.features.support && (
             <Section header={block.label || 'Contact Us'}>
 
+                {!ctlContactTelegram.hidden && (
                 <Cell
                     subtitle="Business Email"
                     onClick={() => {
@@ -494,8 +509,9 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                         handleOpenLink('mailto:Primora97@gmail.com');
                     }}
                 >
-                    Primora97@gmail.com
-                </Cell>
+                    {ctlContactTelegram.icon}{ctlContactTelegram.label('Primora97@gmail.com')}
+                </Cell>) }
+                {!ctlContactPhone.hidden && (
                 <Cell
                     subtitle="Phone Number"
                     onClick={() => {
@@ -503,8 +519,9 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                         handleOpenLink('tel:0901250406');
                     }}
                 >
-                    0901250406
-                </Cell>
+                    {ctlContactPhone.icon}{ctlContactPhone.label('0901250406')}
+                </Cell>) }
+                {!ctlContactSupport.hidden && (
                 <Cell
                     before={
                         <div style={{
@@ -523,14 +540,14 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                         handleOpenLink('https://t.me/Primorasupport');
                     }}
                 >
-                    @Primorasupport
-                </Cell>
+                    {ctlContactSupport.icon}{ctlContactSupport.label('@Primorasupport')}
+                </Cell>) }
 
             </Section>
             )}
 
         </>) : null,
-        terms: (block: any) => (<>
+        terms: (block: any) => ctlTerms.hidden ? null : (<>
             {/* ─── Terms & Conditions ─── */}
             <div style={{ textAlign: 'center', marginTop: 16, marginBottom: 32 }}>
                 <button
@@ -589,22 +606,22 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
                         padding: '4px 8px'
                     }}
                 >
-                    {block.label || 'Terms and Conditions'}
+                    {ctlTerms.icon}{ctlTerms.label(block.label || 'Terms and Conditions')}
                 </button>
             </div>
 
         </>),
-        withdraw: (block: any) => customization.features.withdraw ? (
+        withdraw: (block: any) => customization.features.withdraw && !ctlWithdraw.hidden ? (
             <Section header={block.label || 'Withdraw'}>
                 <Cell
                     subtitle={`Withdrawable commission: ${withdrawableBalance.toFixed(2)} ETB`}
                     onClick={() => setShowWithdrawModal(true)}
                 >
-                    {block.label || 'Withdraw'}
+                    {ctlWithdraw.icon}{ctlWithdraw.label(block.label || 'Withdraw')}
                 </Cell>
             </Section>
         ) : null,
-        settings: (block: any) => simpleRow(block, 'Telegram theme colors', () => setShowColorsModal(true)),
+        settings: (block: any) => simpleRow(block, 'Telegram theme colors', () => setShowColorsModal(true), ctlSettings),
         theme: (block: any) => (
             <section className="theme-mode-card" aria-label={block.label || 'Theme'}>
                 <div className="theme-mode-card__head">
@@ -644,12 +661,12 @@ export function MorePage({ header }: { header: (block: any) => React.ReactNode }
             setLanguagePref(next);
             localStorage.setItem('app-language', next);
             showToast('info', next === 'am' ? 'አማርኛ' : 'English');
-        }),
+        }, ctlLanguage),
         logout: (block: any) => simpleRow(block, 'Close the app', () => {
             const tg = (window as any).Telegram?.WebApp;
             if (tg?.close) tg.close();
             else showToast('info', 'Close this tab to log out');
-        }),
+        }, ctlLogout),
     };
 
     return (
