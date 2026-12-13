@@ -125,7 +125,9 @@ export function GlobalHeader({ onSearchClick, onNotificationClick, block }: Prop
                 borderColor: ps.borderColor || bc?.accent || undefined,
                 background: ps.bgColor || bc?.bg || undefined,
             }}>
-            {{ wallet: '💳 ', gift: '🎁 ', star: '★ ' }[profileButton.icon as string] || ''}{profileButton.label}
+            {profileButton.imageUrl
+                ? <img src={profileButton.imageUrl} alt="" style={{ width: 16, height: 16, borderRadius: 4, objectFit: 'cover', verticalAlign: -3, marginRight: 4 }} />
+                : ({ wallet: '💳 ', gift: '🎁 ', star: '★ ' }[profileButton.icon as string] || '')}{profileButton.label}
         </button>
     ) : null;
 
