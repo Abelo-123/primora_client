@@ -1,10 +1,11 @@
-import { useState, useMemo, useCallback, useDeferredValue } from 'react';
+import { useState, useMemo, useCallback, useDeferredValue, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { TableRowSkeleton } from '../../components/Skeleton/SkeletonLoader';
 import { hapticImpact, hapticSelection } from '../../helpers/telegram';
 import { Button, Input } from '@telegram-apps/telegram-ui';
 import type { OrderStatus } from '../../types';
 import { renderLayoutBlocks, pageStyleProps } from '../../components/LayoutBlock';
+import { historyColorCssVars } from '../../customization';
 import type React from 'react';
 
 const STATUS_FILTERS: { id: OrderStatus | 'all'; label: string }[] = [
@@ -43,7 +44,7 @@ function TruncatedLink({ link }: { link: string }) {
                 rel="noopener noreferrer"
                 className="service-link-text"
                 style={{
-                    color: 'var(--tg-theme-link-color, #6ab3f3)',
+                    color: 'var(--history-service, var(--brand-secondary))',
                     textDecoration: 'underline',
                     cursor: 'pointer',
                     wordBreak: 'break-all',
@@ -62,7 +63,7 @@ function TruncatedLink({ link }: { link: string }) {
                     style={{
                         background: 'transparent',
                         border: 'none',
-                        color: 'var(--tg-theme-link-color, #6ab3f3)',
+                        color: 'var(--history-service, var(--brand-secondary))',
                         fontSize: '11px',
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -79,12 +80,19 @@ function TruncatedLink({ link }: { link: string }) {
 }
 
 export function HistoryPage({ header }: { header: (block: any) => React.ReactNode }) {
-    const { orders, showToast, refreshOrders, setActiveTab, isSyncingOrders, customization, effectiveTheme } = useApp();
+    const { orders, showToast, refreshOrders, setActiveTab, isSyncingOrders, customization, effectiveTheme, brandPrimaryColor, brandSecondaryColor } = useApp();
     const [filter, setFilter] = useState<OrderStatus | 'all'>('all');
     const [search, setSearch] = useState('');
     const deferredSearch = useDeferredValue(search);
     const [showSearch, setShowSearch] = useState(false);
     const [isRefreshing, setIsRefreshing] = useState(false);
+    const isOriginalPanel = customization.historyTemplate === 'original-panel';
+    const visibleFilters = isOriginalPanel
+        ? STATUS_FILTERS.filter(f => ['all', 'pending', 'processing', 'completed'].includes(f.id))
+        : STATUS_FILTERS;
+    useEffect(() => {
+        if (isOriginalPanel && !visibleFilters.some(f => f.id === filter)) setFilter('all');
+    }, [isOriginalPanel, filter]);
 
     const filtered = useMemo(() => {
         let result = orders;
@@ -147,7 +155,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                         scrollbarWidth: 'none',
                     }}
                 >
-                    {STATUS_FILTERS.map(f => (
+                    {visibleFilters.map(f => (
                         <Button
                             key={f.id}
                             size="s"
@@ -159,7 +167,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                             style={{
                                 flexShrink: 0,
                                 whiteSpace: 'nowrap',
-                                ...(filter === f.id ? { background: 'var(--accent-primary)', color: '#fff', border: 'none' } : {})
+                                ...(filter === f.id ? { background: 'var(--history-filter-active-bg)', color: 'var(--history-filter-active-text)', border: 'none' } : { color: 'var(--history-row-text)' })
                             }}
                         >
                             {f.label}
@@ -200,7 +208,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
         }) : null,
         search: (block: any) => showSearch ? (<>
             {showSearch && (
-                <div style={{ margin: '0 16px 12px' }}>
+                <div className="history-search-wrap" style={{ margin: '0 16px 12px' }}>
                     <Input
                         inputMode="search"
                         autoComplete="off"
@@ -247,7 +255,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                                 <span key={i}><b>{cf.type}:</b> {cf.value}</span>))}</div>
                         )}
                         <div className="history-card__meta">
-                            <span>Qty {order.quantity}</span><span>Start {order.start_count || 0}</span>
+                            <span className="history-qty">Qty {order.quantity}</span><span>Start {order.start_count || 0}</span>
                             <span>Remains {order.remains || 0}</span>
                             <span>{new Date(order.created_at).toLocaleDateString('en-GB')}</span>
                             <span className="history-card__charge">{Number(order.charge || 0).toFixed(4)} ETB</span>
@@ -269,9 +277,37 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                         <div className="empty-state__icon">📦</div>
                         <div className="empty-state__title">{search.trim() ? `No orders match "${search.trim()}"` : 'No Orders Found'}</div>
                         {(!search.trim() && filter === 'all') && (
-                            <Button size="m" style={{ marginTop: '16px', background: 'var(--accent-primary)', color: '#fff' }} onClick={() => setActiveTab('order')}>Place an Order</Button>
+                            <Button size="m" style={{ marginTop: '16px', background: 'var(--history-filter-active-bg)', color: 'var(--history-filter-active-text)' }} onClick={() => setActiveTab('order')}>Place an Order</Button>
                         )}
                     </div>
+                ) : tpl === 'original-panel' ? (
+                    <table className="history-table-new history-table-original">
+                        <thead><tr><th>ORDER ID</th><th>SERVICE / LINK</th><th className="col-center">QTY</th><th className="col-center">START</th><th className="col-center">REMAINS</th><th className="col-center">CHARGE</th><th>DATE / TIME</th><th>ACTION</th></tr></thead>
+                        <tbody>{filtered.map(order => {
+                            const status = normalizeStatus(order.status);
+                            const cancellable = status === 'pending' || status === 'processing';
+                            return (<tr key={order.id}>
+                                <td className="col-id history-original-id" onClick={() => copyId(order)} style={{ cursor: 'pointer' }}>
+                                    <span className="order-id-text"><span aria-hidden="true" style={{ fontSize: '12px', opacity: 0.6 }}>⧉</span> #{order.api_order_id}</span>
+                                    <span className={`status-badge status-${status}`}>{status.toUpperCase()}</span></td>
+                                <td className="col-service"><div className="service-name-text">#{order.service_id} {order.service_name}</div><TruncatedLink link={order.link} />
+                                    {Array.isArray(order.custom_fields) && order.custom_fields.length > 0 && (
+                                        <div className="history-original-fields">{order.custom_fields.map((cf: any, i: number) => (
+                                            <div key={i}><strong>{cf.type}:</strong> {cf.value}</div>))}</div>
+                                    )}</td>
+                                <td className="col-center col-qty">{order.quantity}</td><td className="col-center">{order.start_count || 0}</td>
+                                <td className="col-center">{order.remains || 0}</td>
+                                <td className="col-charge"><div className="charge-amount">{Number(order.charge || 0).toFixed(2)}</div><div className="charge-currency">ETB</div></td>
+                                <td className="col-date">{order.created_at ? new Date(order.created_at).toLocaleString('en-US', {
+                                    month: 'short', day: 'numeric', year: 'numeric',
+                                    hour: '2-digit', minute: '2-digit', hour12: true,
+                                }) : '-'}</td>
+                                <td className="col-action">{cancellable
+                                    ? <button className="cancel-btn" onClick={() => handleCancelOrder(order.api_order_id)}>Cancel</button>
+                                    : <span style={{ color: 'var(--history-muted-text)', fontSize: '12px' }}>—</span>}</td>
+                            </tr>);
+                        })}</tbody>
+                    </table>
                 ) : tpl === 'table' ? (
                     <table className="history-table-new">
                         <thead><tr><th>ORDER ID</th><th>SERVICE / LINK</th><th className="col-center">QTY</th><th className="col-center">START</th><th className="col-center">REMAINS</th><th className="col-center">CHARGE</th><th>DATE</th><th>ACTION</th></tr></thead>
@@ -283,7 +319,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
                                     <span className="order-id-text">#{order.api_order_id}</span>
                                     <span className={`status-badge status-${status}`}>{status.toUpperCase()}</span></td>
                                 <td className="col-service"><div className="service-name-text">#{order.service_id} {order.service_name}</div><TruncatedLink link={order.link} /></td>
-                                <td className="col-center">{order.quantity}</td><td className="col-center">{order.start_count || 0}</td>
+                                <td className="col-center col-qty">{order.quantity}</td><td className="col-center">{order.start_count || 0}</td>
                                 <td className="col-center">{order.remains || 0}</td>
                                 <td className="col-charge"><div className="charge-amount">{Number(order.charge || 0).toFixed(4)}</div><div className="charge-currency">ETB</div></td>
                                 <td className="col-date">{new Date(order.created_at).toLocaleDateString('en-GB')}</td>
@@ -305,7 +341,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
     };
 
     return (
-        <div className="history-page" style={pageStyleProps(customization.layout.pageStyles.history, effectiveTheme)}>
+        <div className="history-page" style={{ ...pageStyleProps(customization.layout.pageStyles.history, effectiveTheme), ...historyColorCssVars(customization.historyColors, brandPrimaryColor, brandSecondaryColor) } as React.CSSProperties}>
             {renderLayoutBlocks(customization.layout.pages.history, blocks, showSearch ? ['search'] : [])}
         </div>
     );
