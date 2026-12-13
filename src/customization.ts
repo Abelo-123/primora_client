@@ -100,9 +100,146 @@ export function shapeCssVars(shapes:ShapeCustom):Record<string,string> {
   return out;
 }
 
+
+// ── Every-button controls + editable deposit amount presets ─────────
+// One canonical registry: admin edits/disables each named customer
+// button; empty label/icon/colours inherit the built-in look.
+export interface ControlCustom {
+  visible: boolean; label: string; icon: string; imageUrl: string;
+  textColor: string; bgColor: string; borderColor: string;
+  radius: number; font: number; padding: number;
+}
+export interface DepositPreset { id: string; amount: number; label: string; visible: boolean }
+export interface DepositPresetStyle {
+  textColor: string; bgColor: string; borderColor: string;
+  activeTextColor: string; activeBgColor: string; activeBorderColor: string;
+  radius: number; font: number; padding: number;
+}
+export const CONTROL_DEFS: { id: string; page: PageId; label: string }[] = [
+  { id: 'verifyButton', page: 'order', label: 'Verify button' },
+  { id: 'categoryPicker', page: 'order', label: 'Category picker button' },
+  { id: 'servicePicker', page: 'order', label: 'Service picker button' },
+  { id: 'placeOrder', page: 'order', label: 'Place Order button' },
+  { id: 'topServicesButton', page: 'order', label: 'Top Services button' },
+  { id: 'historyFilterAll', page: 'history', label: 'History filter: All' },
+  { id: 'historyFilterPending', page: 'history', label: 'History filter: Pending' },
+  { id: 'historyFilterProcessing', page: 'history', label: 'History filter: Processing' },
+  { id: 'historyFilterCompleted', page: 'history', label: 'History filter: Completed' },
+  { id: 'historyFilterPartial', page: 'history', label: 'History filter: Partial' },
+  { id: 'historyFilterCancelled', page: 'history', label: 'History filter: Cancelled' },
+  { id: 'historySearchButton', page: 'history', label: 'History search button' },
+  { id: 'historyRefreshButton', page: 'history', label: 'History refresh button' },
+  { id: 'historyCancelButton', page: 'history', label: 'History Cancel button' },
+  { id: 'historyCopyButton', page: 'history', label: 'History copy order ID' },
+  { id: 'historyPlaceOrderButton', page: 'history', label: 'History Place an Order button' },
+  { id: 'depositAmountInput', page: 'deposit', label: 'Deposit amount input' },
+  { id: 'depositPayButton', page: 'deposit', label: 'Deposit / Pay button' },
+  { id: 'depositOpenCheckoutButton', page: 'deposit', label: 'Open checkout button' },
+  { id: 'depositCheckAgainButton', page: 'deposit', label: 'Check payment again button' },
+  { id: 'depositDoneButton', page: 'deposit', label: 'Deposit Done button' },
+  { id: 'userIdCopyButton', page: 'more', label: 'Copy User ID button' },
+  { id: 'inviteCopyButton', page: 'more', label: 'Invite copy code button' },
+  { id: 'referralApplyButton', page: 'more', label: 'Apply referral code button' },
+  { id: 'referralRefreshButton', page: 'more', label: 'Referral earnings refresh button' },
+  { id: 'referralWithdrawButton', page: 'more', label: 'Withdraw earnings button' },
+  { id: 'promoteButton', page: 'more', label: 'Promote button' },
+  { id: 'contactTelegramButton', page: 'more', label: 'Contact Telegram button' },
+  { id: 'contactPhoneButton', page: 'more', label: 'Contact phone button' },
+  { id: 'contactSupportButton', page: 'more', label: 'Contact support button' },
+  { id: 'termsButton', page: 'more', label: 'Terms button' },
+  { id: 'withdrawButton', page: 'more', label: 'Withdraw button' },
+  { id: 'settingsButton', page: 'more', label: 'Settings button' },
+  { id: 'languageButton', page: 'more', label: 'Language button' },
+  { id: 'logoutButton', page: 'more', label: 'Logout button' },
+];
+export const DEFAULT_CONTROL: ControlCustom = {
+  visible: true, label: '', icon: '', imageUrl: '',
+  textColor: '', bgColor: '', borderColor: '', radius: 0, font: 0, padding: 0,
+};
+export const DEFAULT_DEPOSIT_PRESETS: DepositPreset[] = [10, 100, 1000, 10000]
+  .map(amount => ({ id: `preset-${amount}`, amount, label: '', visible: true }));
+export const DEFAULT_DEPOSIT_PRESET_STYLE: DepositPresetStyle = {
+  textColor: '', bgColor: '', borderColor: '', activeTextColor: '',
+  activeBgColor: '', activeBorderColor: '', radius: 0, font: 0, padding: 0,
+};
+// Photo/button images: https URL, or an admin-uploaded compressed
+// data image (capped so one photo cannot bloat the settings row).
+export function safeImageUrl(v: any): string {
+  const s = String(v || '').trim();
+  if (/^https:\/\/[^\s"'<>]+$/i.test(s)) return s.slice(0, 500);
+  if (s.length <= 450000 && /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(s)) return s;
+  return '';
+}
+const ctlColor = (v: any): string => {
+  const s = String(v || '').trim().toLowerCase();
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(s) || s === 'transparent' ? s : '';
+};
+const ctlNum = (v: any, min: number, max: number) => {
+  const n = Number(v); return Number.isFinite(n) ? Math.max(min, Math.min(max, Math.round(n))) : 0;
+};
+export function normalizeControls(raw: any, base?: Record<string, ControlCustom>): Record<string, ControlCustom> {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const out: Record<string, ControlCustom> = {};
+  for (const def of CONTROL_DEFS) {
+    const x = r[def.id] && typeof r[def.id] === 'object' ? r[def.id] : {};
+    const b = base?.[def.id] || DEFAULT_CONTROL;
+    out[def.id] = {
+      visible: x.visible == null ? b.visible : x.visible !== false,
+      label: String(x.label ?? b.label).slice(0, 60),
+      icon: String(x.icon ?? b.icon).slice(0, 24),
+      imageUrl: safeImageUrl(x.imageUrl ?? b.imageUrl),
+      textColor: ctlColor(x.textColor ?? b.textColor),
+      bgColor: ctlColor(x.bgColor ?? b.bgColor),
+      borderColor: ctlColor(x.borderColor ?? b.borderColor),
+      radius: ctlNum(x.radius ?? b.radius, 0, 64),
+      font: ctlNum(x.font ?? b.font, 0, 32),
+      padding: ctlNum(x.padding ?? b.padding, 0, 40),
+    };
+  }
+  return out;
+}
+export function normalizeDepositPresets(raw: any, base: DepositPreset[] = DEFAULT_DEPOSIT_PRESETS): DepositPreset[] {
+  if (!Array.isArray(raw)) return base.map(p => ({ ...p }));
+  const seen = new Set<string>(); const out: DepositPreset[] = [];
+  for (const x of raw) {
+    if (!x || typeof x !== 'object' || out.length >= 12) continue;
+    const amount = Math.round(Number(x.amount));
+    if (!Number.isFinite(amount) || amount < 1 || amount > 100000) continue;
+    let id = String(x.id || `preset-${amount}`).slice(0, 48);
+    if (!/^[a-zA-Z0-9_-]+$/.test(id)) id = `preset-${amount}`;
+    if (seen.has(id)) id = `${id}-${out.length + 1}`;
+    seen.add(id);
+    out.push({ id, amount, label: String(x.label || '').slice(0, 24), visible: x.visible !== false });
+  }
+  return out;
+}
+export function normalizeDepositPresetStyle(raw: any, base: DepositPresetStyle = DEFAULT_DEPOSIT_PRESET_STYLE): DepositPresetStyle {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  return {
+    textColor: ctlColor(r.textColor ?? base.textColor), bgColor: ctlColor(r.bgColor ?? base.bgColor),
+    borderColor: ctlColor(r.borderColor ?? base.borderColor),
+    activeTextColor: ctlColor(r.activeTextColor ?? base.activeTextColor),
+    activeBgColor: ctlColor(r.activeBgColor ?? base.activeBgColor),
+    activeBorderColor: ctlColor(r.activeBorderColor ?? base.activeBorderColor),
+    radius: ctlNum(r.radius ?? base.radius, 0, 64), font: ctlNum(r.font ?? base.font, 0, 32),
+    padding: ctlNum(r.padding ?? base.padding, 0, 40),
+  };
+}
+export function controlStyle(c: ControlCustom | undefined): Record<string, any> {
+  if (!c) return {};
+  const s: Record<string, any> = {};
+  if (c.textColor) s.color = c.textColor;
+  if (c.bgColor) s.background = c.bgColor;
+  if (c.borderColor) { s.border = `1px solid ${c.borderColor}`; }
+  if (c.radius) s.borderRadius = c.radius;
+  if (c.font) s.fontSize = c.font;
+  if (c.padding) s.padding = c.padding;
+  return s;
+}
+
 export interface BlockColors { text: string; bg: string; border: string; accent: string; icon: string }
 export interface LayoutBlockData {
-  id: string; type: string; label: string; text: string; url: string; action: string;
+  id: string; type: string; label: string; text: string; url: string; action: string; imageUrl: string;
   visible: boolean;
   width: string;   // CSS width: '100%', '50%', '320px'
   height: number;  // min-height px, 0 = auto
@@ -137,7 +274,7 @@ export interface ThemeVariant {
   socials: SocialCustom[]; tabs: TabCustom[];
   news: AppCustomization['news']; profileButton: AppCustomization['profileButton'];
   header: HeaderCustom;
-  invite: AppCustomization['invite']; shapes: ShapeCustom; historyTemplate: HistoryTemplate; historyColors: HistoryColors; features: Record<string, boolean>;
+  invite: AppCustomization['invite']; shapes: ShapeCustom; historyTemplate: HistoryTemplate; historyColors: HistoryColors; controls: Record<string, ControlCustom>; depositPresets: DepositPreset[]; depositPresetStyle: DepositPresetStyle; features: Record<string, boolean>;
   layout: AppCustomization['layout'];
 }
 export interface AppCustomization {
@@ -146,12 +283,15 @@ export interface AppCustomization {
   socials: SocialCustom[];
   tabs: TabCustom[];
   news: { mode: NewsMode; label: string; text: string; speed: number };
-  profileButton: { visible: boolean; label: string; action: string; url: string; icon: string };
+  profileButton: { visible: boolean; label: string; action: string; url: string; icon: string; imageUrl: string };
   header: HeaderCustom;
   invite: { enabled: boolean; label: string; rewardText: string };
   shapes: ShapeCustom;
   historyTemplate: HistoryTemplate;
   historyColors: HistoryColors;
+  controls: Record<string, ControlCustom>;
+  depositPresets: DepositPreset[];
+  depositPresetStyle: DepositPresetStyle;
   features: Record<string, boolean>;
   layout: {
     pages: Record<PageId, LayoutBlockData[]>;
@@ -161,7 +301,7 @@ export interface AppCustomization {
   };
 }
 
-export const CUSTOM_BLOCK_TYPES = ['text', 'button', 'banner', 'spacer', 'divider'];
+export const CUSTOM_BLOCK_TYPES = ['text', 'button', 'banner', 'photo', 'spacer', 'divider'];
 
 // ── validators / clamps ──────────────────────────────────────────────
 const clamp = (v: any, min: number, max: number, fallback: number) => {
@@ -217,7 +357,7 @@ function safeBlockUrl(v: any): string {
 const emptyColors = (): BlockColors => ({ text: '', bg: '', border: '', accent: '', icon: '' });
 function makeBlock(id: string, label: string, extra: Partial<LayoutBlockData> = {}): LayoutBlockData {
   return {
-    id, type: id, label, text: '', url: '', action: '', visible: true,
+    id, type: id, label, text: '', url: '', action: '', imageUrl: '', visible: true,
     width: '100%', height: 0, font: 1, padding: 0, margin: 0, radius: 0,
     align: 'stretch', colors: emptyColors(), ...extra,
   };
@@ -278,7 +418,7 @@ export const DEFAULT_CUSTOMIZATION: AppCustomization = {
     { id: 'more', label: 'More', icon: 'menu', visible: true },
   ].map(t => ({ ...t, textColor: '', bgColor: '', activeColor: '', iconColor: '', font: 1, height: 0 })),
   news: { mode: 'scrolling', label: 'NEWS', text: '', speed: 18 },
-  profileButton: { visible: true, label: '+ ADD FUNDS', action: 'deposit', url: '', icon: 'plus' },
+  profileButton: { visible: true, label: '+ ADD FUNDS', action: 'deposit', url: '', icon: 'plus', imageUrl: '' },
   header: {
     order: ['avatar', 'identity', 'profileButton', 'notifications', 'search'],
     identityOrder: ['name', 'verified', 'balance'], identityVisible: true,
@@ -295,6 +435,9 @@ export const DEFAULT_CUSTOMIZATION: AppCustomization = {
   shapes: { ...DEFAULT_SHAPES },
   historyTemplate: 'table',
   historyColors: { ...DEFAULT_HISTORY_COLORS },
+  controls: normalizeControls(null),
+  depositPresets: DEFAULT_DEPOSIT_PRESETS.map(p => ({ ...p })),
+  depositPresetStyle: { ...DEFAULT_DEPOSIT_PRESET_STYLE },
   features: {
     verifyPhone: true, search: true, notifications: true, categories: true,
     topServices: true, historyFilters: true, deposit: true, withdraw: true,
@@ -321,6 +464,7 @@ function normalizeBlock(raw: any, def: LayoutBlockData | null): LayoutBlockData 
     label: raw.label == null ? base.label : String(raw.label).slice(0, 80),
     text: raw.text == null ? base.text : String(raw.text).slice(0, 600),
     url: raw.url == null ? base.url : safeBlockUrl(raw.url),
+    imageUrl: safeImageUrl(raw.imageUrl ?? base.imageUrl),
     action: str(raw.action, 40, base.action),
     // Theme is the customer's Light/Black escape hatch: always visible,
     // even if an old published/template config stored visible:false.
@@ -541,11 +685,15 @@ function normalizeCustomizationCore(input: any, base: AppCustomization = DEFAULT
       action: String(input.profileButton?.action || d.profileButton.action).slice(0, 40),
       url: input.profileButton?.url == null ? d.profileButton.url : safeHttpsUrl(input.profileButton.url),
       icon: String(input.profileButton?.icon || d.profileButton.icon).slice(0, 24),
+      imageUrl: safeImageUrl(input.profileButton?.imageUrl),
     },
     header: normalizeHeader(input.header, d.header),
     shapes: normalizeShapes(input.shapes, d.shapes),
     historyTemplate: normalizeHistoryTemplate(input.historyTemplate, d.historyTemplate),
     historyColors: normalizeHistoryColors(input.historyColors, d.historyColors),
+    controls: normalizeControls(input.controls, d.controls),
+    depositPresets: normalizeDepositPresets(input.depositPresets, d.depositPresets),
+    depositPresetStyle: normalizeDepositPresetStyle(input.depositPresetStyle, d.depositPresetStyle),
     invite,
     features: { ...d.features, ...(input.features || {}) },
     layout: { pages, pageStyles, orderCustomized },
@@ -587,8 +735,8 @@ function fillVariantDefaults(v: ThemeVariant, mode: ThemeMode): ThemeVariant {
     if (!st.text) st.text = pageText;
     for (const b of v.layout.pages[page]) {
       if (!b.colors.text) b.colors.text = isLightHex(b.colors.bg || cardBg) ? '#1c1917' : '#ffffff';
-      if (!b.colors.bg && !['header','text','spacer','divider'].includes(b.type)) b.colors.bg = cardBg;
-      if (!b.colors.border && !['header','text','spacer','divider'].includes(b.type)) b.colors.border = border;
+      if (!b.colors.bg && !['header','text','photo','spacer','divider'].includes(b.type)) b.colors.bg = cardBg;
+      if (!b.colors.border && !['header','text','photo','spacer','divider'].includes(b.type)) b.colors.border = border;
       if (!b.colors.accent) b.colors.accent = accent;
       if (!b.colors.icon) b.colors.icon = icon;
     }
@@ -689,11 +837,14 @@ export function canonicalStructure(c: any): any {
     tabs: c.tabs.map((x: any) => [x.id, x.label, x.icon, x.visible, x.font, x.height]),
     news: c.news, profileButton: c.profileButton, header: stripHeader(c.header),
     invite: c.invite, shapes: c.shapes, historyTemplate: c.historyTemplate, features: c.features,
+    controls: Object.fromEntries(Object.entries(c.controls || {}).map(([k, x]: any) => [k, [x.visible, x.label, x.icon, x.imageUrl, x.radius, x.font, x.padding]])),
+    depositPresets: c.depositPresets,
+    depositPresetStyle: c.depositPresetStyle ? [c.depositPresetStyle.radius, c.depositPresetStyle.font, c.depositPresetStyle.padding] : [],
     layout: {
       orderCustomized: !!c.layout.orderCustomized,
       pageStyles: Object.fromEntries(Object.entries(c.layout.pageStyles).map(([p, s]: any) => [p, [s.padding, s.gap]])),
       pages: Object.fromEntries(Object.entries(c.layout.pages).map(([p, blocks]: any) =>
-        [p, blocks.map((b: any) => [b.id, b.type, b.label, b.text, b.url, b.action || '', b.visible,
+        [p, blocks.map((b: any) => [b.id, b.type, b.label, b.text, b.url, b.action || '', b.imageUrl || '', b.visible,
           String(b.width), b.height, b.font, b.padding, b.margin, b.radius, b.align])])),
     },
   };
@@ -710,7 +861,7 @@ function colorFingerprint(c: any): string {
   return JSON.stringify([
     c.socials.map((x: any) => [x.textColor, x.iconColor, x.bgColor]),
     c.tabs.map((x: any) => [x.textColor, x.bgColor, x.activeColor, x.iconColor]),
-    c.header, c.historyColors, Object.values(c.layout.pageStyles).map((s: any) => [s.bg, s.text]),
+    c.header, c.historyColors, c.controls, c.depositPresetStyle, Object.values(c.layout.pageStyles).map((s: any) => [s.bg, s.text]),
     Object.values(c.layout.pages).flatMap((blocks: any) => blocks.map((b: any) => b.colors)),
   ]).toLowerCase();
 }
@@ -766,6 +917,20 @@ export function transformVariantForMode(source: any, sourceMode: ThemeMode, targ
       return { ...x, bgColor: bg, color: foregroundForMode(x.color, bg || pageBg, targetMode, 3) };
     });
 
+    if (c.controls) for (const x of Object.values(c.controls) as any[]) {
+      x.bgColor = surfaceForMode(x.bgColor, targetMode, 'card');
+      x.borderColor = surfaceForMode(x.borderColor, targetMode, 'border');
+      x.textColor = foregroundForMode(x.textColor, x.bgColor || pageBg, targetMode);
+    }
+    if (c.depositPresetStyle) {
+      const ps = c.depositPresetStyle;
+      ps.bgColor = surfaceForMode(ps.bgColor, targetMode, 'card');
+      ps.borderColor = surfaceForMode(ps.borderColor, targetMode, 'border');
+      ps.textColor = foregroundForMode(ps.textColor, ps.bgColor || pageBg, targetMode);
+      ps.activeBgColor = surfaceForMode(ps.activeBgColor, targetMode, 'card');
+      ps.activeBorderColor = surfaceForMode(ps.activeBorderColor, targetMode, 'border');
+      ps.activeTextColor = foregroundForMode(ps.activeTextColor, ps.activeBgColor || pageBg, targetMode);
+    }
     // Explicit History colours: surfaces transform, text/status hues keep
     // identity with contrast correction. Empty stays empty (theme-driven).
     if (c.historyColors) {
@@ -854,5 +1019,7 @@ export function customizationForMode(c: AppCustomization, mode: ThemeMode): AppC
   return { ...c, socials: v.socials, tabs: v.tabs, news: v.news,
     profileButton: v.profileButton, header: v.header || c.header, invite: v.invite,
     shapes: v.shapes || c.shapes, historyTemplate: v.historyTemplate || c.historyTemplate,
-    historyColors: v.historyColors || c.historyColors, features: v.features, layout: v.layout };
+    historyColors: v.historyColors || c.historyColors, controls: v.controls || c.controls,
+    depositPresets: v.depositPresets || c.depositPresets, depositPresetStyle: v.depositPresetStyle || c.depositPresetStyle,
+    features: v.features, layout: v.layout };
 }
