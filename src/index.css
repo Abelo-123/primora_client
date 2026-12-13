@@ -1978,3 +1978,11 @@ html[data-theme="light"] .deposit-list-item__date,html[data-theme="light"] .depo
 html[data-theme="light"] .filter-pill,html[data-theme="light"] .preset-btn{background:#ffffff!important;color:#57534e!important;border:1px solid #fed7aa!important}
 html[data-theme="light"] .more-page section,html[data-theme="light"] .more-page [class*="section"]{color:#1c1917}
 html[data-theme="light"] .bottom-nav,html[data-theme="light"] [class*="tabbar"],html[data-theme="light"] [class*="Tabbar"]{background:#ffffff!important;border-top:1px solid #fed7aa!important;box-shadow:0 -2px 12px rgba(120,53,15,.08)}
+
+/* Social grid never cropped/minimised: container grows to full icons+labels
+   in both modes, whatever fixed block height/font was stored. */
+.layout-block--socials{height:auto!important;min-height:0!important;overflow:visible!important;zoom:1!important}
+.layout-block--socials .platform-grid{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;grid-auto-rows:auto;align-items:start}
+.platform-card{height:auto!important;min-height:0!important;overflow:visible!important}
+.platform-card__icon-wrapper{width:56px!important;height:56px!important;flex:0 0 56px!important}
+.platform-card__label{line-height:1.25!important;overflow:visible!important}
