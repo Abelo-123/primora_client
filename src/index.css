@@ -1986,3 +1986,52 @@ html[data-theme="light"] .bottom-nav,html[data-theme="light"] [class*="tabbar"],
 .platform-card{height:auto!important;min-height:0!important;overflow:visible!important}
 .platform-card__icon-wrapper{width:56px!important;height:56px!important;flex:0 0 56px!important}
 .platform-card__label{line-height:1.25!important;overflow:visible!important}
+
+/* History colours: admin explicit or theme brand/page derived. */
+.history-table-wrapper,.history-card{background:var(--history-card-bg)!important;color:var(--history-row-text)!important;border:1px solid var(--history-border)!important}
+.history-variant--minimal .history-card{background:transparent!important;border:0!important;border-bottom:1px solid var(--history-border)!important}
+.history-table-new th,.history-table__header{background:var(--history-header-bg)!important;color:var(--history-header-text)!important;border-bottom:1px solid var(--history-border)!important}
+.history-table-new td,.history-table__row{color:var(--history-row-text)!important;border-bottom:1px solid var(--history-border)!important}
+.order-id-text,.history-card__id,.history-table__order-id{color:var(--history-order-id)!important}
+.service-name-text,.history-card__service,.history-table__service-name{color:var(--history-service)!important}
+.service-link-text,.history-table__link{color:var(--history-service)!important;opacity:.85}
+.col-qty,.history-qty{color:var(--history-qty)!important;font-weight:700}
+.charge-amount,.charge-currency,.history-card__charge{color:var(--history-charge)!important}
+.history-card__meta,.col-date,.empty-state{color:var(--history-muted-text)!important}
+.history-group-title{color:var(--history-header-text)!important}
+.status-cancelled,.history-table__status--cancelled{color:var(--history-status-cancelled)!important;background:color-mix(in srgb,var(--history-status-cancelled) 16%,transparent)!important}
+.status-processing,.history-table__status--processing{color:var(--history-status-processing)!important;background:color-mix(in srgb,var(--history-status-processing) 16%,transparent)!important}
+.status-completed,.history-table__status--completed{color:var(--history-status-completed)!important;background:color-mix(in srgb,var(--history-status-completed) 16%,transparent)!important}
+.status-partial,.history-table__status--partial{color:var(--history-status-partial)!important;background:color-mix(in srgb,var(--history-status-partial) 16%,transparent)!important}
+.status-pending,.history-table__status--pending{color:var(--history-status-pending)!important;background:color-mix(in srgb,var(--history-status-pending) 16%,transparent)!important}
+.history-search,.history-search-wrap input,.history-page input[type='text']{background:var(--history-search-bg)!important;color:var(--history-search-text)!important;border:1px solid var(--history-search-border)!important}
+.history-search:focus,.history-search-wrap input:focus{border-color:var(--history-search-focus)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--history-search-focus) 18%,transparent)!important;outline:none}
+.history-search::placeholder,.history-search-wrap input::placeholder{color:var(--history-muted-text)!important;opacity:1}
+.history-variant--timeline .history-list{border-left-color:var(--history-status-processing)!important}
+.history-variant--timeline .history-card:before{background:var(--history-status-processing)!important}
+.cancel-btn{color:var(--history-status-cancelled)!important;border-color:color-mix(in srgb,var(--history-status-cancelled) 45%,transparent)!important}
+
+/* Original Panel History: old compact 8-column panel table. Colours stay
+   theme/historyColors driven; Light/Black only changes surface contrast. */
+.history-variant--original-panel{overflow-x:auto;margin:0 16px;border-radius:12px!important;-webkit-overflow-scrolling:touch}
+.history-table-original{width:100%;min-width:750px;border-collapse:collapse}
+.history-table-original th{padding:14px 16px;text-align:left;font-size:11px;font-weight:600;white-space:nowrap;text-transform:uppercase}
+.history-table-original td{padding:14px 16px;vertical-align:middle}
+.history-table-original tr:last-child td{border-bottom:none!important}
+.history-table-original .history-original-id{display:flex;flex-direction:column;gap:4px;background:color-mix(in srgb,var(--history-order-id) 5%,transparent);border-radius:8px}
+.history-table-original .order-id-text{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;white-space:nowrap}
+.history-table-original .status-badge{display:inline-block;width:fit-content;padding:3px 6px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.05em}
+.history-table-original .col-service{max-width:200px}
+.history-table-original .service-name-text{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history-table-original .service-link-text{font-size:12px;margin-top:2px}
+.history-original-fields{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.history-original-fields>div{font-size:11px;background:color-mix(in srgb,var(--history-row-text) 8%,transparent);padding:4px 8px;border-radius:6px;color:var(--history-muted-text);white-space:pre-wrap;word-break:break-word}
+.history-original-fields strong{color:var(--history-row-text);text-transform:capitalize}
+.history-table-original .col-center{text-align:center;font-size:13px;font-weight:500}
+.history-table-original .col-charge{text-align:center}
+.history-table-original .charge-amount{font-size:13px;font-weight:600}
+.history-table-original .charge-currency{font-size:11px;margin-top:2px}
+.history-table-original .col-date{font-size:12px;white-space:nowrap}
+.history-table-original .col-action{text-align:center}
+.history-table-original .cancel-btn{background:color-mix(in srgb,var(--history-status-cancelled) 15%,transparent);border:none;padding:6px 12px;border-radius:6px!important;clip-path:none!important;font-size:11px;font-weight:700;text-transform:uppercase;cursor:pointer;transition:transform .1s}
+.history-table-original .cancel-btn:active{transform:scale(.95)}
