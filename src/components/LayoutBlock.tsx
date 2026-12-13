@@ -175,9 +175,33 @@ export function CustomBlock({ block }: { block: LayoutBlockData }) {
           fontSize: 15, fontWeight: 700,
         }}
       >
+        {block.imageUrl && <img src={block.imageUrl} alt="" style={{ width: 22, height: 22, objectFit: 'cover', borderRadius: 6, verticalAlign: 'middle', marginRight: 8 }} />}
         {block.label || block.text || 'Button'}
       </button>
     );
+  }
+  if (block.type === 'photo') {
+    const img = block.imageUrl ? (
+      <img src={block.imageUrl} alt={block.label || ''} loading="lazy"
+        style={{ display: 'block', width: '100%', height: block.height || undefined,
+          maxHeight: block.height || 420, objectFit: 'cover', borderRadius: block.radius || 16,
+          border: block.colors.border ? `1px solid ${block.colors.border}` : undefined,
+          background: block.colors.bg || undefined }} />
+    ) : (
+      <div style={{ padding: 28, textAlign: 'center', borderRadius: block.radius || 16,
+        background: block.colors.bg || 'var(--page-card, rgba(18,26,43,0.7))',
+        color: block.colors.text || 'var(--page-card-muted, #94a3b8)' }}>🖼 Photo</div>
+    );
+    const caption = (block.label || block.text) ? (
+      <div style={{ marginTop: 8, color: block.colors.text || undefined }}>
+        {block.label && <div style={{ fontSize: 15, fontWeight: 700 }}>{block.label}</div>}
+        {block.text && <div style={{ fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{block.text}</div>}
+      </div>
+    ) : null;
+    const body = <>{img}{caption}</>;
+    return clickable
+      ? <button type="button" onClick={() => runAction(block)} style={{ ...inner, width: 'calc(100% - 32px)', display: 'block', cursor: 'pointer', background: 'none', border: 'none', padding: 0, font: 'inherit', textAlign: 'inherit' }}>{body}</button>
+      : <div style={inner}>{body}</div>;
   }
   // text / banner
   const content = (
@@ -238,4 +262,35 @@ export function renderLayoutBlocks(
       </LayoutBlock>
     );
   });
+}
+
+// ── Every-button controls ────────────────────────────────────────────
+const CONTROL_GLYPHS: Record<string, string> = {
+  star: '★', wallet: '💳', gift: '🎁', plus: '+', check: '✓', heart: '♥',
+  bolt: '⚡', chat: '💬', phone: '📞', globe: '🌐', home: '⌂', user: '👤',
+  card: '💳', clock: '◷', menu: '☰', grid: '▦', settings: '⚙', help: '?',
+  share: '↗', copy: '⧉', refresh: '↻', search: '🔍', bell: '🔔', none: '',
+};
+export function useControl(id: string) {
+  const { customization } = useApp();
+  const c = customization.controls?.[id];
+  return {
+    c,
+    hidden: c?.visible === false,
+    label: (fallback: string) => c?.label || fallback,
+    style: (base: CSSProperties = {}): CSSProperties => ({
+      ...base,
+      ...(c?.textColor ? { color: c.textColor } : {}),
+      ...(c?.bgColor ? { background: c.bgColor } : {}),
+      ...(c?.borderColor ? { border: `1px solid ${c.borderColor}` } : {}),
+      ...(c?.radius ? { borderRadius: c.radius } : {}),
+      ...(c?.font ? { fontSize: c.font } : {}),
+      ...(c?.padding ? { padding: c.padding } : {}),
+    }),
+    icon: c?.imageUrl
+      ? <img src={c.imageUrl} alt="" style={{ width: 20, height: 20, objectFit: 'cover', borderRadius: 6, verticalAlign: 'middle', marginRight: 6 }} />
+      : c?.icon && CONTROL_GLYPHS[c.icon]
+        ? <span aria-hidden="true" style={{ marginRight: 6 }}>{CONTROL_GLYPHS[c.icon]}</span>
+        : null,
+  };
 }
