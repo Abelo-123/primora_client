@@ -17,11 +17,10 @@ import {
 } from '../../helpers/telegram';
 import { Button } from '@telegram-apps/telegram-ui';
 import './DepositPage.css';
-import { renderLayoutBlocks, pageStyleProps } from '../../components/LayoutBlock';
+import { renderLayoutBlocks, pageStyleProps, useControl } from '../../components/LayoutBlock';
 import type React from 'react';
 
 
-const PRESET_AMOUNTS = [10, 100, 1000, 10000];
 const NODE_API_URL = (import.meta.env.VITE_NODE_API_URL || 'https://promre-back-neh2.onrender.com/api').replace(/\/+$/, '');
 
 type DepositStep = 'amount' | 'verifying' | 'success' | 'error';
@@ -298,12 +297,12 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
     // ─── Native Main Button Integration ──────────────────────
     useEffect(() => {
         // Only show the native button if we are on the amount entry step
-        if (step === 'amount') {
+        if (step === 'amount' && customization.controls?.depositPayButton?.visible !== false) {
             const val = parseFloat(amount);
             const isValid = val >= 10 && val <= 100000;
 
             configureMainButton({
-                text: isValid ? `DEPOSIT ${val} ETB` : 'ENTER AMOUNT (MIN 10)',
+                text: isValid ? `${(customization.controls?.depositPayButton?.label || 'DEPOSIT').toUpperCase()} ${val} ETB` : 'ENTER AMOUNT (MIN 10)',
                 color: isValid ? '#007AFF' : '#2d2d2d',
                 textColor: '#ffffff',
                 isEnabled: isValid,
@@ -326,7 +325,7 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
         } else {
             hideMainButton();
         }
-    }, [step, amount, handleDeposit]);
+    }, [step, amount, handleDeposit, customization.controls]);
 
     const recentDeposits = useMemo(() => deposits.slice(0, 5), [deposits]);
 
@@ -339,6 +338,13 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
     };
 
     const balDisplay = formatBalanceDisplay(balance);
+    const ctlAmountInput = useControl('depositAmountInput');
+    const ctlPay = useControl('depositPayButton');
+    const ctlOpenCheckout = useControl('depositOpenCheckoutButton');
+    const ctlCheckAgain = useControl('depositCheckAgainButton');
+    const ctlDone = useControl('depositDoneButton');
+    const presets = (customization.depositPresets || []).filter(x => x.visible);
+    const presetStyle = customization.depositPresetStyle;
 
     const blocks = {
         header: (block: any) => header(block),
@@ -358,13 +364,13 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
                     <div className="primora-section-header">
                         <span>{block.label || 'AMOUNT TO ADD'}</span>
                     </div>
-                    <div className="deposit-input-group">
+                    {!ctlAmountInput.hidden && <div className="deposit-input-group" style={ctlAmountInput.style()}>
                         <span className="deposit-input-group__prefix">ETB</span>
                         <input
                             className="deposit-input-group__input"
                             inputMode="numeric"
                             type="text"
-                            placeholder="0"
+                            placeholder={ctlAmountInput.c?.label || "0"}
                             value={amount}
                             onChange={(e) => {
                                 const rawValue = e.target.value.replace(/[^0-9]/g, '');
@@ -387,14 +393,28 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
                                 paddingLeft: '8px'
                             }}
                         />
-                    </div>
+                    </div>}
 
                     <div className="preset-grid">
-                        {PRESET_AMOUNTS.map(amt => (
+                        {presets.map(preset => {
+                            const amt = preset.amount;
+                            const active = amount === String(amt);
+                            return (
                             <Button
-                                key={amt}
+                                key={preset.id}
                                 mode="plain"
-                                className={`preset-btn${amount === String(amt) ? ' preset-btn--active' : ''}`}
+                                className={`preset-btn${active ? ' preset-btn--active' : ''}`}
+                                style={{
+                                    ...(presetStyle?.textColor ? { color: presetStyle.textColor } : {}),
+                                    ...(presetStyle?.bgColor ? { background: presetStyle.bgColor } : {}),
+                                    ...(presetStyle?.borderColor ? { border: `1px solid ${presetStyle.borderColor}` } : {}),
+                                    ...(presetStyle?.radius ? { borderRadius: presetStyle.radius } : {}),
+                                    ...(presetStyle?.font ? { fontSize: presetStyle.font } : {}),
+                                    ...(presetStyle?.padding ? { padding: presetStyle.padding } : {}),
+                                    ...(active && presetStyle?.activeTextColor ? { color: presetStyle.activeTextColor } : {}),
+                                    ...(active && presetStyle?.activeBgColor ? { background: presetStyle.activeBgColor } : {}),
+                                    ...(active && presetStyle?.activeBorderColor ? { border: `1px solid ${presetStyle.activeBorderColor}` } : {}),
+                                }}
                                 onClick={() => {
                                     hapticSelection();
                                     const currentVal = parseInt(amount || '0', 10);
@@ -402,9 +422,10 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
                                     setAmount(String(newVal > 100000 ? 100000 : newVal));
                                 }}
                             >
-                                +{amt >= 1000 ? `${amt / 1000}k` : amt}
+                                {preset.label || `+${amt >= 1000 ? `${amt / 1000}k` : amt}`}
                             </Button>
-                        ))}
+                            );
+                        })}
                     </div>
 
                     {errorMessage && (
@@ -428,7 +449,7 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
                     </div>
 
         </>) : null,
-        depositButton: (block: any) => step === 'amount' ? (<>
+        depositButton: (block: any) => step === 'amount' && !ctlPay.hidden ? (<>
                     {/* DEPOSIT BUTTON */}
                     <div style={{ padding: '16px', marginTop: '8px' }}>
                         <Button
@@ -436,15 +457,15 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
                             stretched
                             onClick={handleDeposit}
                             disabled={!amount || parseFloat(amount) < 10 || parseFloat(amount) > 100000}
-                            style={{
+                            style={ctlPay.style({
                                 background: 'var(--tg-theme-button-color)',
                                 color: 'var(--tg-theme-button-text-color)',
                                 fontWeight: 600,
                                 fontSize: '16px',
                                 padding: '14px'
-                            }}
+                            })}
                         >
-                            {block.label || 'Deposit'} {amount ? `${amount} ETB` : ''}
+                            {ctlPay.icon}{ctlPay.label(block.label || 'Deposit')} {amount ? `${amount} ETB` : ''}
                         </Button>
                     </div>
 
@@ -486,18 +507,18 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
                         </span>
                     </div>
 
-                    {checkoutUrl && (
+                    {checkoutUrl && !ctlOpenCheckout.hidden && (
                         <button
                             onClick={() => openLink(checkoutUrl)}
                             className="deposit-processing__subtext"
-                            style={{ display: 'block', margin: '0 auto 20px', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '12px', color: 'var(--tg-theme-button-color)', textDecoration: 'underline' }}
+                            style={ctlOpenCheckout.style({ display: 'block', margin: '0 auto 20px', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: '12px', color: 'var(--tg-theme-button-color)', textDecoration: 'underline' })}
                         >
-                            Didn't open? Click here to pay
+                            {ctlOpenCheckout.icon}{ctlOpenCheckout.label("Didn't open? Click here to pay")}
                         </button>
                     )}
 
                     <div className="deposit-processing__actions" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                        <Button
+                        {!ctlCheckAgain.hidden && <Button
                             mode="bezeled"
                             stretched
                             size="l"
@@ -508,8 +529,8 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
                             }}
                             style={{ background: 'var(--tg-theme-secondary-bg-color)', color: 'var(--tg-theme-text-color)' }}
                         >
-                            🔄 Re-Check Balance Now
-                        </Button>
+                            {ctlCheckAgain.icon}{ctlCheckAgain.label('🔄 Re-Check Balance Now')}
+                        </Button>}
 
                         <Button
                             mode="plain"
@@ -586,22 +607,22 @@ export function DepositPage({ header }: { header: (block: any) => React.ReactNod
                                 }
                             }}
                         >
-                            🔄 Balance not updated? Tap to re-check
+                            {ctlCheckAgain.icon}{ctlCheckAgain.label('🔄 Balance not updated? Tap to re-check')}
                         </Button>
                     )}
 
-                    <Button
+                    {!ctlDone.hidden && <Button
                         size="l"
                         stretched
-                        style={{ marginTop: 24 }}
+                        style={ctlDone.style({ marginTop: 24 })}
                         onClick={() => {
                             setStep('amount');
                             setAmount('');
                             activeTxRefRef.current = null;
                         }}
                     >
-                        Make Another Deposit
-                    </Button>
+                        {ctlDone.icon}{ctlDone.label('Make Another Deposit')}
+                    </Button>}
                 </div>
             )}
 
