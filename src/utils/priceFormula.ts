@@ -11,7 +11,7 @@ export interface PriceFormulaResult {
 }
 
 // Backend returns the final customer ETB rate (base cost + Profit %,
-// minus Discount % of profit only). Customer UI shows ETB price only:
+// minus real Discount % off gross, capped at profit). Customer UI shows ETB price only:
 // no multiplier, no profit/discount percent, no provider cost.
 export function calculatePriceFormula(
     serviceRate: number,
@@ -32,4 +32,13 @@ export function calculatePriceFormula(
         perThousandEquation: `${formatETB(finalRate)} / 1k`,
         totalChargeEquation: `${formatETB(finalRate)} / 1k x ${quantity.toLocaleString()} = ${finalTotal.toFixed(2)} ETB`,
     };
+}
+
+export function maxCustomerDiscountPercent(profitPercent: number): number {
+    const profit = Number.isFinite(profitPercent) ? Math.max(0, Math.min(1000, profitPercent)) : 0;
+    return profit > 0 ? (profit / (100 + profit)) * 100 : 0;
+}
+export function effectiveCustomerDiscountPercent(profitPercent: number, discountPercent: number): number {
+    const requested = Number.isFinite(discountPercent) ? Math.max(0, Math.min(100, discountPercent)) : 0;
+    return Math.min(requested, maxCustomerDiscountPercent(profitPercent));
 }
