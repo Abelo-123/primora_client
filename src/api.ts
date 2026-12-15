@@ -311,6 +311,10 @@ export interface AppSettings {
     adminMargin?: number;
     profitPercent?: number;
     discountPercent?: number;
+    effectiveDiscountPercent?: number;
+    effective_discount_percent?: number;
+    maxDiscountPercent?: number;
+    max_discount_percent?: number;
     panelMargin?: number;
     profitMargin?: number;
     admin_margin?: number;
