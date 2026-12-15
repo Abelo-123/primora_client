@@ -72,6 +72,8 @@ interface AppState {
     holidayText: string;
     holidayActive: boolean;
     holidayBannerText: string;
+    saleActive: boolean;
+    saleBannerText: string;
     discountPercent: number;
     maintenanceMode: boolean;
     userCanOrder: boolean;
@@ -135,6 +137,8 @@ interface ResolvedSettings {
     holidayText: string;
     holidayActive: boolean;
     holidayBannerText: string;
+    saleActive: boolean;
+    saleBannerText: string;
     discountPercent: number;
     maintenanceMode: boolean;
     userCanOrder: boolean;
@@ -192,6 +196,10 @@ export function resolveSettingsData(settingsData: any): ResolvedSettings {
         ? `${formatPct(discountPercent)}% OFF`
         : '';
     let holidayBannerText = '';
+    const saleActive = discountPercent > 0;
+    const saleBannerText = holidayActive
+        ? ''
+        : (saleActive ? `SALE — ${formatPct(discountPercent)}% OFF` : '');
     if (holidayActive) {
         const parts: string[] = [];
         if (holidayName && !holidayText.includes(holidayName)) parts.push(holidayName);
@@ -216,6 +224,8 @@ export function resolveSettingsData(settingsData: any): ResolvedSettings {
         holidayText,
         holidayActive,
         holidayBannerText,
+        saleActive,
+        saleBannerText,
         discountPercent,
         maintenanceMode: settingsData?.maintenanceMode || false,
         userCanOrder: settingsData?.userCanOrder !== false,
@@ -430,6 +440,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
             applyResolvedSettings(resolved);
             const pricingChanged =
                 previous.holidayActive !== resolved.holidayActive ||
+                previous.saleActive !== resolved.saleActive ||
+                previous.saleBannerText !== resolved.saleBannerText ||
                 previous.holidayName !== resolved.holidayName ||
                 previous.discountPercent !== resolved.discountPercent ||
                 previous.rateMultiplier !== resolved.rateMultiplier;
@@ -899,6 +911,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         holidayText: settings.holidayText,
         holidayActive: settings.holidayActive,
         holidayBannerText: settings.holidayBannerText,
+        saleActive: settings.saleActive,
+        saleBannerText: settings.saleBannerText,
         discountPercent: settings.discountPercent,
         maintenanceMode: settings.maintenanceMode,
         userCanOrder: settings.userCanOrder,
