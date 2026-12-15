@@ -14,6 +14,7 @@ import * as api from '../api';
 import Swal from 'sweetalert2';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAverageTimes } from '../hooks/useAverageTimes';
+import { effectiveCustomerDiscountPercent } from '../utils/priceFormula';
 import { customizationForMode, type AppCustomization, type ThemeMode, type ThemePreference } from '../customization';
 import {
     RESELLER_ID, RESELLER_TEMPLATE, IS_DEFAULT_RESELLER,
@@ -155,7 +156,7 @@ export function resolveSettingsData(settingsData: any): ResolvedSettings {
     const appearance = resolveAppearance(settingsData);
     const resellerName = resolveResellerName(settingsData);
     const topServicesIds = typeof settingsData?.topServicesIds === 'string' ? settingsData.topServicesIds : '';
-    const marqueeText = settingsData?.marqueeText || (IS_DEFAULT_RESELLER ? 'Welcome to Primora SMM!' : `Welcome to ${resellerName.name}!`);
+    let marqueeText = settingsData?.marqueeText || (IS_DEFAULT_RESELLER ? 'Welcome to Primora SMM!' : `Welcome to ${resellerName.name}!`);
 
     // Holiday promo: the backend signals activation with holidayName +
     // discountPercent (marquee/news text may stay at the welcome message), so
@@ -163,20 +164,32 @@ export function resolveSettingsData(settingsData: any): ResolvedSettings {
     // Deactivation (empty name/text, discount cleared) resolves to inactive
     // and the ticker falls back to the normal news/marquee text.
     const holidayName = String(settingsData?.holidayName || settingsData?.holiday_name || '').trim();
-    const holidayText = String(
+    const rawDiscount = Number(settingsData?.discountPercent ?? settingsData?.discount_percent ?? 0);
+    const requestedDiscount = Number.isFinite(rawDiscount)
+        ? Math.max(0, Math.min(100, rawDiscount)) : 0;
+    const profitPercent = Number(settingsData?.profitPercent ?? settingsData?.profit_percent ?? settingsData?.adminMargin ?? 0);
+    const backendEffective = Number(settingsData?.effectiveDiscountPercent ?? settingsData?.effective_discount_percent);
+    // SALE percent must match real customer saving: cap requested discount
+    // at profit so final price never goes below base cost.
+    const discountPercent = Number.isFinite(backendEffective)
+        ? Math.max(0, Math.min(requestedDiscount, backendEffective))
+        : effectiveCustomerDiscountPercent(profitPercent, requestedDiscount);
+    const formatPct = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+    const capBannerPercent = (text: string) => discountPercent < requestedDiscount
+        ? text.replace(`${formatPct(requestedDiscount)}%`, `${formatPct(discountPercent)}%`)
+        : text;
+    const holidayText = capBannerPercent(String(
         settingsData?.holidayText || settingsData?.holiday_text ||
         settingsData?.holidayMessage || settingsData?.bannerText ||
         settingsData?.promoText || ''
-    ).trim();
-    const rawDiscount = Number(settingsData?.discountPercent ?? settingsData?.discount_percent ?? 0);
-    const discountPercent = Number.isFinite(rawDiscount)
-        ? Math.max(0, Math.min(100, rawDiscount)) : 0;
+    ).trim());
+    marqueeText = capBannerPercent(marqueeText);
     const explicitActive = settingsData?.holidayActive ?? settingsData?.holiday_active ?? settingsData?.isHolidayActive;
     const holidayActive = appearance.customization.features.holidayPromo !== false &&
         explicitActive !== false &&
         (explicitActive === true || !!holidayName || !!holidayText);
     const discountLabel = discountPercent > 0
-        ? `${Number.isInteger(discountPercent) ? discountPercent : discountPercent.toFixed(1).replace(/\.0$/, '')}% OFF`
+        ? `${formatPct(discountPercent)}% OFF`
         : '';
     let holidayBannerText = '';
     if (holidayActive) {
