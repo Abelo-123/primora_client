@@ -44,7 +44,7 @@ function TruncatedLink({ link }: { link: string }) {
                 rel="noopener noreferrer"
                 className="service-link-text"
                 style={{
-                    color: 'var(--history-service, var(--brand-secondary))',
+                    color: 'var(--history-link, #2563eb)',
                     textDecoration: 'underline',
                     cursor: 'pointer',
                     wordBreak: 'break-all',
@@ -63,7 +63,7 @@ function TruncatedLink({ link }: { link: string }) {
                     style={{
                         background: 'transparent',
                         border: 'none',
-                        color: 'var(--history-service, var(--brand-secondary))',
+                        color: 'var(--history-link, #2563eb)',
                         fontSize: '11px',
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -351,7 +351,7 @@ export function HistoryPage({ header }: { header: (block: any) => React.ReactNod
     };
 
     return (
-        <div className="history-page" style={{ ...pageStyleProps(customization.layout.pageStyles.history, effectiveTheme), ...historyColorCssVars(customization.historyColors, brandPrimaryColor, brandSecondaryColor) } as React.CSSProperties}>
+        <div className="history-page" style={{ ...pageStyleProps(customization.layout.pageStyles.history, effectiveTheme), ...historyColorCssVars(customization.historyColors, brandPrimaryColor, brandSecondaryColor, effectiveTheme) } as React.CSSProperties}>
             {renderLayoutBlocks(customization.layout.pages.history, blocks, showSearch ? ['search'] : [])}
         </div>
     );
