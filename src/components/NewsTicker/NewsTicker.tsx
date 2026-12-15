@@ -2,17 +2,20 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 
 export function NewsTicker({ block }: { block?: import('../../customization').LayoutBlockData } = {}) {
-    const { marqueeText, customization, holidayActive, holidayBannerText } = useApp();
+    const { marqueeText, customization, holidayActive, holidayBannerText, saleActive, saleBannerText } = useApp();
     const news = customization.news;
     const holiday = !!(holidayActive && holidayBannerText);
+    const sale = holiday || !!(saleActive && saleBannerText);
     // Disabled hides the normal message. An active holiday still shows as a
     // static banner so a sale is never hidden by the ticker setting. Other
     // modes keep their display type with the holiday text.
     const mode = news.mode === 'disabled' ? 'static' : news.mode;
     const textToDisplay = holiday
         ? holidayBannerText
+        : sale
+            ? saleBannerText
         : (block?.text || news.text || marqueeText || 'Welcome to primora 444');
-    const badge = holiday ? 'SALE' : (block?.label || news.label);
+    const badge = sale ? 'SALE' : (block?.label || news.label);
     const custom = !!(block && (block.colors.bg || block.colors.border || block.colors.text || block.colors.accent));
     const [typed, setTyped] = useState(textToDisplay);
     useEffect(() => {
@@ -31,7 +34,7 @@ export function NewsTicker({ block }: { block?: import('../../customization').La
         return () => window.clearTimeout(timer);
     }, [mode, textToDisplay, news.speed]);
 
-    if (news.mode === 'disabled' && !holiday) return null;
+    if (news.mode === 'disabled' && !sale) return null;
     if (mode === 'minimal') {
         return <div className={`news-ticker news-ticker--minimal${custom ? ' news-ticker--custom' : ''}`}>
             <span className="news-ticker__text news-ticker__text--static">{textToDisplay}</span>
