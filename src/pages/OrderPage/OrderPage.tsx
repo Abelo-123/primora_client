@@ -20,7 +20,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
         user, refreshOrders, isSyncingServices, rateMultiplier, adminMargin,
         recommendedIds, selectedPlatform, selectedCategory, selectedService,
         setSelectedPlatform, setSelectedCategory, setSelectedService,
-        showToast, setBalance, customization, holidayActive, effectiveTheme
+        showToast, setBalance, customization, holidayActive, saleActive, effectiveTheme
     } = appContext;
 
     const [showCategoryModal, setShowCategoryModal] = useState(false);
@@ -239,7 +239,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
     const ctlTopServices = useControl('topServicesButton');
     const blocks = {
         header: (block: any) => header(block),
-        news: (block: any) => (customization.news.mode !== 'disabled' || holidayActive) ? <NewsTicker block={block} /> : null,
+        news: (block: any) => (customization.news.mode !== 'disabled' || holidayActive || saleActive) ? <NewsTicker block={block} /> : null,
         verify: (block: any) => customization.features.verifyPhone && !user?.phone_verified ? (<>
             {/* ─── Phone Verification Banner ─── */}
             {customization.features.verifyPhone && !user?.phone_verified && (
@@ -485,7 +485,7 @@ export function OrderPage({ header }: { header: (block: any) => React.ReactNode 
 
     return (
         <div className="order-page-wrapper" style={pageStyleProps(customization.layout.pageStyles.order, effectiveTheme)}>
-            {renderLayoutBlocks(customization.layout.pages.order, blocks, holidayActive ? ['news'] : [])}
+            {renderLayoutBlocks(customization.layout.pages.order, blocks, (holidayActive || saleActive) ? ['news'] : [])}
             {/* ─── Phone Verification Modal ─── */}
             {showVerifyModal && !user?.phone_verified && (
                 <div style={{
