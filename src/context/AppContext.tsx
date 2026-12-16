@@ -8,10 +8,8 @@ import {
     cloudGet,
     getInitDataUser,
     getInitDataString,
-    getInitDataRaw,
 } from '../helpers/telegram';
 import * as api from '../api';
-import Swal from 'sweetalert2';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAverageTimes } from '../hooks/useAverageTimes';
 import { effectiveCustomerDiscountPercent } from '../utils/priceFormula';
@@ -501,7 +499,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
             const data = await api.getOrders();
             return data.orders || [];
         },
-        staleTime: 30000, 
+        staleTime: 30000,
+        // Poll only while History is open. A long-lived EventSource held
+        // a backend worker per user and starved categories/auth/deposit.
+        refetchInterval: activeTab === 'history' ? 20000 : false,
+        refetchIntervalInBackground: false,
     });
 
     // Backwards compatibility for components still using setOrders
@@ -730,128 +732,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
         loadUser();
     }, []);
-
-    // REALTIME STATUS SYNCING (via Server-Sent Events)
-    const esRef = useRef<EventSource | null>(null);
-
-    useEffect(() => {
-        const initData = getInitDataRaw();
-        if (!initData) {
-            console.warn('[SSE] No initData available, skipping stream');
-            return;
-        }
-
-        let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-        let cancelled = false;
-        let reconnectDelay = 3000; // Start at 3s, exponential backoff
-        const MAX_RECONNECT_DELAY = 30000; // Cap at 30s
-
-        function connect() {
-            if (cancelled) return;
-            // Close any existing connection 
-            if (esRef.current) {
-                esRef.current.close();
-                esRef.current = null;
-            }
-
-            const url = `${api.NODE_API_URL}/orders/stream?initData=${encodeURIComponent(initData!)}`;
-            console.log('[SSE] Connecting to', url);
-            const es = new EventSource(url);
-            esRef.current = es;
-
-            es.onopen = () => {
-                console.log('[SSE] Connected successfully');
-                reconnectDelay = 3000; // Reset backoff on successful connection
-            };
-
-            es.onmessage = (event) => {
-                console.log('[SSE] Received:', event.data);
-                try {
-                    const data = JSON.parse(event.data);
-
-                    if (data.type === 'RECONNECT') {
-                        // Server asked us to reconnect (timeout)
-                        es.close();
-                        esRef.current = null;
-                        if (!cancelled) {
-                            reconnectTimer = setTimeout(connect, 1000);
-                        }
-                        return;
-                    }
-
-                    if (data.type === 'ORDER_PLACED' && data.order) {
-                        // Instantly insert the server-verified order into state
-                        setOrders(prev => {
-                            // Avoid duplicates (optimistic update may already exist)
-                            const exists = prev.some(o => String(o.id) === String(data.order.id) || String(o.api_order_id) === String(data.order.api_order_id));
-                            if (exists) {
-                                // Replace the optimistic entry with real data
-                                return prev.map(o =>
-                                    (String(o.id) === String(data.order.id) || String(o.api_order_id) === String(data.order.api_order_id))
-                                        ? data.order : o
-                                );
-                            }
-                            return [data.order, ...prev];
-                        });
-                        if (data.new_balance !== undefined) {
-                            setBalance(data.new_balance);
-                        }
-                    }
-
-                    if (data.type === 'ORDER_UPDATED' && data.order) {
-                        // Inline-patch the specific order — no full refresh needed
-                        setOrders(prev => prev.map(o =>
-                            (String(o.id) === String(data.order.id) || String(o.api_order_id) === String(data.order.api_order_id))
-                                ? { ...o, status: data.order.status, start_count: data.order.start_count, remains: data.order.remains }
-                                : o
-                        ));
-
-                        if (data.refunded) {
-                            // Refresh balance after refund
-                            getInitDataString().then(initStr => {
-                                if (initStr) {
-                                    api.getBalance(initStr).then(b => {
-                                        if (b.success) setBalance(b.balance);
-                                    }).catch(() => {});
-                                }
-                            });
-
-                            Swal.fire({
-                                title: 'Order Updated',
-                                text: 'An order was refunded. The amount has been credited to your balance!',
-                                icon: 'info',
-                                confirmButtonColor: '#3498db'
-                            });
-                        }
-                    }
-                } catch (e) {
-                    console.error('[SSE] Parse error:', e);
-                }
-            };
-
-            es.onerror = (err) => {
-                console.warn(`[SSE] Connection error, will reconnect in ${reconnectDelay / 1000}s`, err);
-                es.close();
-                esRef.current = null;
-                if (!cancelled) {
-                    reconnectTimer = setTimeout(connect, reconnectDelay);
-                    // Exponential backoff: 3s → 6s → 12s → 24s → 30s (capped)
-                    reconnectDelay = Math.min(reconnectDelay * 2, MAX_RECONNECT_DELAY);
-                }
-            };
-        }
-
-        connect();
-
-        return () => {
-            cancelled = true;
-            if (reconnectTimer) clearTimeout(reconnectTimer);
-            if (esRef.current) {
-                esRef.current.close();
-                esRef.current = null;
-            }
-        };
-    }, [setBalance]);
 
     const handleSetActiveTab = useCallback((tab: TabId) => {
         setActiveTab(tab);
