@@ -473,7 +473,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
         const interval = setInterval(() => {
             if (document.visibilityState === 'visible') refresh();
-        }, 60 * 1000);
+        }, 30 * 1000);
         document.addEventListener('visibilitychange', onVisibility);
         window.addEventListener('focus', refresh);
         window.addEventListener('pageshow', refresh);
@@ -572,7 +572,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
                         hasCachedServices = true;
                     }
                 }
-                const cachedSettings = api.readCachedSettings();
+                // Only paint settings cached in the last minute. Older
+                // cached colors must not hide a newly published design
+                // while fresh settings load.
+                const cachedSettings = api.readCachedSettings(60 * 1000);
                 if (cachedSettings) {
                     // Instant paint only: fresh settings below replace this
                     // immediately, so a stale holiday/marquee never sticks.

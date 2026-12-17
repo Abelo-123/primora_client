@@ -29,8 +29,10 @@ export const IS_DEFAULT_RESELLER = RESELLER_ID === DEFAULT_RESELLER_ID;
 // Cache keys are scoped per reseller so a deployment (or a reused origin whose
 // build-time reseller changed) can never read another reseller's settings,
 // brand colors, customization, or priced service list.
-export const SETTINGS_CACHE_KEY = `primora_settings_cache:${RESELLER_ID}`;
-export const SETTINGS_TIMESTAMP_KEY = `primora_settings_timestamp:${RESELLER_ID}`;
+// v2: ignore settings cached by older bundles. A published design change
+// must never be masked by a stale customization painted from localStorage.
+export const SETTINGS_CACHE_KEY = `primora_settings_cache_v2:${RESELLER_ID}`;
+export const SETTINGS_TIMESTAMP_KEY = `primora_settings_timestamp_v2:${RESELLER_ID}`;
 export const SERVICES_CACHE_KEY = `primora_services_cache:${RESELLER_ID}`;
 export const SERVICES_TIMESTAMP_KEY = `primora_services_timestamp:${RESELLER_ID}`;
 

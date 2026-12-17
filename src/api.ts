@@ -35,7 +35,8 @@ function debugError(...args: any[]) {
 
 async function nodeApiFetch<T>(
     endpoint: string,
-    options?: RequestInit
+    options?: RequestInit,
+    timeoutMs = 15000
 ): Promise<T> {
     let url = `${NODE_API_URL}${endpoint}`;
     
@@ -77,7 +78,7 @@ async function nodeApiFetch<T>(
     
     const timeoutId = setTimeout(() => {
         if (controller) controller.abort();
-    }, 15000);
+    }, timeoutMs);
 
     try {
         const res = await fetch(url, {
@@ -358,8 +359,12 @@ export interface AppSettings {
 
 // Cached settings are stored wrapped with the reseller they were fetched for
 // and only read back for that same reseller.
-export function readCachedSettings(): AppSettings | null {
+export function readCachedSettings(maxAgeMs?: number): AppSettings | null {
     try {
+        if (maxAgeMs !== undefined) {
+            const timestamp = Number(localStorage.getItem(SETTINGS_TIMESTAMP_KEY) || 0);
+            if (!timestamp || Date.now() - timestamp > maxAgeMs) return null;
+        }
         const cached = localStorage.getItem(SETTINGS_CACHE_KEY);
         if (!cached) return null;
         const parsed = JSON.parse(cached);
@@ -407,27 +412,25 @@ export async function getSettings(useCache = true, forceRefresh = false): Promis
     // Scope the settings request to this deployment's reseller, in both the
     // query string and the x-reseller-id header.
     const params = new URLSearchParams({ reseller_id: RESELLER_ID });
-    if (forceRefresh) {
-        params.append('refresh', '1');
-        // Cache-bust per reseller request so no CDN/browser cache can serve
-        // stale holiday/marquee/discount state after activation/deactivation.
-        params.append('_', Date.now().toString());
-    }
+    if (forceRefresh) params.append('refresh', '1');
+    // Always cache-bust settings so no CDN, browser or Telegram WebView
+    // cache can serve a stale published design, holiday or discount.
+    params.append('_', Date.now().toString());
     const endpoint = `/app/settings?${params.toString()}`;
 
     try {
         let data: AppSettings;
         try {
+            // Render can be slow to wake. Give settings longer than other
+            // calls, otherwise a timeout falls back to old cached colors.
             data = await nodeApiFetch<AppSettings>(endpoint, {
                 headers: { 'x-reseller-id': RESELLER_ID },
                 cache: 'no-store',
-            });
+            }, 30000);
         } catch (err) {
-            // A TypeError here is a blocked/failed fetch, e.g. the backend CORS
-            // policy not yet allowing the x-reseller-id header. Retry once
-            // query-only so settings still load scoped by reseller_id.
-            if (!(err instanceof TypeError)) throw err;
-            data = await nodeApiFetch<AppSettings>(endpoint, { cache: 'no-store' });
+            // Retry once query-only. This also covers a blocked custom
+            // header and a first slow or failed wake-up request.
+            data = await nodeApiFetch<AppSettings>(endpoint, { cache: 'no-store' }, 30000);
         }
         // A payload echoed for a different reseller is not ours: do not apply
         // or cache it under this reseller.
