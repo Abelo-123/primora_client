@@ -2037,3 +2037,38 @@ html[data-theme="light"] .bottom-nav,html[data-theme="light"] [class*="tabbar"],
 .history-table-original .col-action{text-align:center}
 .history-table-original .cancel-btn{background:color-mix(in srgb,var(--history-status-cancelled) 15%,transparent);border:none;padding:6px 12px;border-radius:6px!important;clip-path:none!important;font-size:11px;font-weight:700;text-transform:uppercase;cursor:pointer;transition:transform .1s}
 .history-table-original .cancel-btn:active{transform:scale(.95)}
+
+/* No crop, no squeeze: equal bottom tabs and a header that wraps
+   instead of compressing name, balance, Add Funds or icons. */
+html,body,#root{max-width:100%;overflow-x:clip}
+.scroll-wrapper{overflow-x:clip;max-width:100%}
+.order-page-wrapper,.history-page,.deposit-page-wrapper,.more-page{
+  box-sizing:border-box;width:100%;max-width:100%;min-width:0;overflow-x:clip}
+.more-page{padding-left:0;padding-right:0}
+.primora-bottom-nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:100;
+  display:grid;width:100%;max-width:100%;box-sizing:border-box;
+  padding:4px 8px calc(4px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--modal-border);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.primora-bottom-nav__item{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;min-width:0;width:100%;padding:2px 4px;border:0;background:transparent;
+  font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+.primora-bottom-nav__indicator{
+  position:absolute;top:-4px;left:50%;transform:translateX(-50%);
+  width:28px;height:3px;border-radius:2px;pointer-events:none}
+.primora-bottom-nav__icon-wrap{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  min-width:42px;min-height:30px;flex:0 0 auto}
+.primora-bottom-nav__label{
+  display:block;max-width:100%;font-size:11px;line-height:1.2;white-space:nowrap}
+.bottom-nav__icon--shape{flex:0 0 auto}
+.global-header__row{flex-wrap:wrap;row-gap:6px}
+.global-header__row .global-header__info{flex:1 1 118px;min-width:118px}
+.global-header__name,.global-header__balance{
+  overflow:visible;text-overflow:clip;white-space:nowrap}
+.global-header__add-funds-btn{
+  flex:0 0 auto;min-width:max-content;max-width:none;padding:6px 14px;
+  overflow:visible;text-overflow:clip;white-space:nowrap}
+.global-header__actions{flex:0 0 auto;margin-left:auto}

@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { TabId } from '../../types';
 import { hapticSelection } from '../../helpers/telegram';
-import { Tabbar } from '@telegram-apps/telegram-ui';
 import { ensureContrast } from '../../contrast';
 
 const TAB_ICONS: Record<string, JSX.Element> = {
@@ -89,73 +88,67 @@ export function BottomNav() {
         }
     };
 
+    const navHeight = Math.max(56, ...visibleTabs.map(t => t.height || 0));
     return (
-        <div style={{ position: 'relative' }}>
-            <Tabbar
-                style={{
-                    zIndex: 100,
-                    borderTop: '1px solid var(--modal-border)',
-                    background: visibleTabs.find(t => t.bgColor)?.bgColor || 'var(--modal-card)',
-                    minHeight: Math.max(0, ...visibleTabs.map(t => t.height || 0)) || undefined,
-                    backdropFilter: 'blur(16px)',
-                    WebkitBackdropFilter: 'blur(16px)',
-                    paddingTop: '4px'
-                }}
-            >
-                {visibleTabs.map(tab => {
-                    const isActive = activeTab === tab.id;
-                    return (
-                        <Tabbar.Item
-                            key={tab.id}
-                            selected={isActive}
-                            text={(<span style={{
+        <nav
+            className="primora-bottom-nav"
+            style={{
+                background: visibleTabs.find(t => t.bgColor)?.bgColor || 'var(--modal-card)',
+                minHeight: navHeight,
+                gridTemplateColumns: `repeat(${Math.max(1, visibleTabs.length)}, minmax(0, 1fr))`,
+            }}
+        >
+            {visibleTabs.map(tab => {
+                const isActive = activeTab === tab.id;
+                return (
+                    <button
+                        type="button"
+                        key={tab.id}
+                        className="primora-bottom-nav__item"
+                        aria-current={isActive ? 'page' : undefined}
+                        onClick={() => handleTabClick(tab.id)}
+                        style={{ minHeight: navHeight, color: tab.textColor || undefined }}
+                    >
+                        {isActive && (
+                            <span
+                                className="primora-bottom-nav__indicator"
+                                style={{
+                                    background: tab.activeColor || 'var(--brand-primary)',
+                                    boxShadow: `0 0 8px ${tab.activeColor || 'var(--brand-primary)'}`,
+                                }}
+                            />
+                        )}
+                        <span className="primora-bottom-nav__icon-wrap">
+                            <span
+                                className={`bottom-nav__icon ${isActive ? 'bottom-nav__item--active bottom-nav__icon--shape' : ''} ${tab.id === 'history' && pulseHistory ? 'history-pulse' : ''}`}
+                                style={isActive ? {
+                                    color: tab.activeColor || 'var(--brand-secondary)',
+                                    filter: `drop-shadow(0 0 6px ${tab.activeColor || 'var(--brand-secondary)'})`,
+                                } : {
+                                    color: tab.iconColor || '#64748b'
+                                }}
+                            >
+                                {tab.icon}
+                            </span>
+                            {tab.id === 'more' && unreadAlerts > 0 && (
+                                <span className="bottom-nav__badge">
+                                    {unreadAlerts > 9 ? '9+' : unreadAlerts}
+                                </span>
+                            )}
+                        </span>
+                        <span
+                            className="primora-bottom-nav__label"
+                            style={{
                                 color: isActive ? (tab.activeColor || tab.textColor || undefined) : (tab.textColor || undefined),
                                 fontSize: tab.font && tab.font !== 1 ? `${Math.round(11 * tab.font)}px` : undefined,
-                                display: 'block', maxWidth: '100%', overflow: 'hidden',
-                                textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                            }}>{tab.label}</span>) as any}
-                            onClick={() => handleTabClick(tab.id)}
-                            style={{ position: 'relative', background: tab.bgColor || undefined, minHeight: tab.height || undefined, color: tab.textColor || undefined }}
+                                fontWeight: isActive ? 700 : 500,
+                            }}
                         >
-                            {isActive && (
-                                <div 
-                                    style={{
-                                        position: 'absolute',
-                                        top: '-5px',
-                                        left: '50%',
-                                        transform: 'translateX(-50%)',
-                                        width: '28px',
-                                        height: '3px',
-                                        borderRadius: '2px',
-                                        background: tab.activeColor || 'var(--brand-primary)',
-                                        boxShadow: `0 0 8px ${tab.activeColor || 'var(--brand-primary)'}`
-                                    }} 
-                                />
-                            )}
-                            <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                                <span 
-                                    className={`bottom-nav__icon ${isActive ? 'bottom-nav__item--active bottom-nav__icon--shape' : ''} ${tab.id === 'history' && pulseHistory ? 'history-pulse' : ''}`} 
-                                    style={isActive ? {
-                                        color: tab.activeColor || 'var(--brand-secondary)',
-                                        transform: 'scale(1.1)',
-                                        filter: `drop-shadow(0 0 6px ${tab.activeColor || 'var(--brand-secondary)'})`,
-                                        transition: 'all 0.15s ease'
-                                    } : {
-                                        color: tab.iconColor || '#64748b'
-                                    }}
-                                >
-                                    {tab.icon}
-                                </span>
-                                {tab.id === 'more' && unreadAlerts > 0 && (
-                                    <span className="bottom-nav__badge">
-                                        {unreadAlerts > 9 ? '9+' : unreadAlerts}
-                                    </span>
-                                )}
-                            </div>
-                        </Tabbar.Item>
-                    );
-                })}
-            </Tabbar>
-        </div>
+                            {tab.label}
+                        </span>
+                    </button>
+                );
+            })}
+        </nav>
     );
 }
