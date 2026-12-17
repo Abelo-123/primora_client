@@ -52,17 +52,17 @@ function reorder<T extends { id: string }>(list: T[], order: string[]): T[] {
   return [...list].sort((a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length));
 }
 
-// The current live Primora look: default layout order, 56px tabs, and the
-// blue/green brand colors the backend currently publishes for primore. If the
-// backend returns its saved settings (the normal path) those win unchanged;
-// this template only covers the no-saved-settings / offline fallback.
+// Reset/default look: same standard users design, default layout order,
+// 56px tabs, blue brand. If the backend returns saved settings (the normal
+// path) those win unchanged; this template only covers the
+// no-saved-settings / offline fallback.
 function primoreTemplate(): ResellerTemplate {
   const customization = cloneCustomization(DEFAULT_CUSTOMIZATION);
   customization.tabs = customization.tabs.map(t => ({ ...t, height: 56 }));
   return {
     id: 'primore-live',
-    brandPrimaryColor: '#0000ff',
-    brandSecondaryColor: '#00ff04',
+    brandPrimaryColor: '#2481cc',
+    brandSecondaryColor: '#5b8def',
     customization,
   };
 }

@@ -198,7 +198,7 @@ const queryClient = new QueryClient({
 function ThemedRoot() {
   const lp = useMemo(() => retrieveLaunchParams(), []);
   const { effectiveTheme, customization } = useApp();
-  const pageBg = customization.layout.pageStyles.order.bg || (effectiveTheme === 'light' ? '#fff7ed' : '#080d19');
+  const pageBg = customization.layout.pageStyles.order.bg || (effectiveTheme === 'light' ? '#f4f4f6' : '#181824');
   const pageText = ensureContrast(customization.layout.pageStyles.order.text, pageBg, 4.5, readableOn(pageBg));
   const modalCard = cardOn(pageBg);
   const modalCardText = ensureContrast(customization.layout.pageStyles.order.text, modalCard, 4.5, readableOn(modalCard));
@@ -234,7 +234,7 @@ function ThemedRoot() {
       '--tg-theme-text-color': modalCardText, '--tg-theme-hint-color': mutedOn(modalCard),
       '--tg-theme-subtitle-text-color': mutedOn(modalCard),
       '--tg-theme-section-separator-color': borderOn(pageBg),
-      '--tg-theme-button-color': getComputedStyle(root).getPropertyValue('--brand-secondary').trim() || '#00f5d4',
+      '--tg-theme-button-color': getComputedStyle(root).getPropertyValue('--brand-secondary').trim() || '#5b8def',
       '--tg-theme-button-text-color': getComputedStyle(root).getPropertyValue('--brand-secondary-text').trim() || readableOn(pageBg),
       '--tgui--bg_color': modalCard, '--tgui--section_bg_color': modalCard,
       '--tgui--secondary_bg_color': pageBg, '--tgui--text_color': modalCardText,

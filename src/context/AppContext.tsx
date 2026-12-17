@@ -31,7 +31,7 @@ function normalizeBrandColor(value: unknown, fallback: string): string {
 function readableBrandText(hex: string): string {
     const c = normalizeBrandColor(hex, '#000000');
     const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
-    return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55 ? '#080d19' : '#ffffff';
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.55 ? '#181824' : '#ffffff';
 }
 export function applyBrandColors(primaryValue: unknown, secondaryValue: unknown) {
     const primary = normalizeBrandColor(primaryValue, DEFAULT_BRAND_PRIMARY);

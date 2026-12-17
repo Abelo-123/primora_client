@@ -66,11 +66,11 @@ export function BottomNav() {
     const visibleTabs = customization.tabs.filter(t => t.visible && (t.id !== 'deposit' || customization.features.deposit)).map(t => {
         const base = TABS.find(x => x.id === t.id) || TABS[0];
         const icon = TAB_ICONS[t.icon] || TABS.find(x => x.iconName === t.icon)?.icon || base.icon;
-        const bg = t.bgColor || (effectiveTheme === 'light' ? '#ffffff' : '#0d1526');
+        const bg = t.bgColor || (effectiveTheme === 'light' ? '#ffffff' : '#12121a');
         return { id: t.id as TabId, label: t.label, icon,
-            textColor: ensureContrast(t.textColor, bg, 4.5, effectiveTheme === 'light' ? '#57534e' : '#94a3b8'), bgColor: t.bgColor,
-            activeColor: ensureContrast(t.activeColor, bg, 4.5, effectiveTheme === 'light' ? '#9a3412' : '#00f5d4'),
-            iconColor: ensureContrast(t.iconColor, bg, 3.5, effectiveTheme === 'light' ? '#0f766e' : '#94a3b8'), font: t.font, height: t.height };
+            textColor: ensureContrast(t.textColor, bg, 4.5, effectiveTheme === 'light' ? '#64748b' : '#94a3b8'), bgColor: t.bgColor,
+            activeColor: ensureContrast(t.activeColor, bg, 4.5, '#2481cc'),
+            iconColor: ensureContrast(t.iconColor, bg, 3.5, effectiveTheme === 'light' ? '#64748b' : '#94a3b8'), font: t.font, height: t.height };
     });
     const [pulseHistory, setPulseHistory] = useState(localStorage.getItem('pulseHistoryTab') === 'true');
 
